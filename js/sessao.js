@@ -4,7 +4,7 @@ function norm(r){
   return {id:r.id, tipo:r.tipo, valor:Number(r.valor), data:r.data, descricao:r.descricao||"", categoria:r.categoria,
     necessidade:r.necessidade, obs:r.obs||"", criadoEm:Date.parse(r.criado_em)||0,
     recorrenteId:r.recorrente_id||null, recorrenteMes:r.recorrente_mes||null,
-    cartaoId:r.cartao_id||null, parcela:r.parcela||null, parcelas:r.parcelas||null, grupo:r.grupo||null};
+    cartaoId:r.cartao_id||null, parcela:r.parcela||null, parcelas:r.parcelas||null, grupo:r.grupo||null, comprovante:r.comprovante||null};
 }
 async function loadAll(){
   showNotice("Carregando seus lançamentos…");

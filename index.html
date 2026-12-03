@@ -399,6 +399,11 @@
     <div class="field" id="pgField"><label for="pgForma">Como pagou?</label><select id="pgForma"></select></div>
     <div class="field" id="parcField" style="display:none"><label for="parcN">Parcelas</label><select id="parcN"></select><div class="hint" id="parcHint"></div></div>
     <div class="field"><label for="obs">Observação (opcional)</label><textarea id="obs" maxlength="400"></textarea></div>
+    <div class="field" id="compField">
+      <label>Comprovante (opcional)</label>
+      <div id="compTem" style="display:none" class="comptem"><span>📎 Comprovante anexado</span><button type="button" class="lnk" id="compVer">Ver</button><button type="button" class="lnk" id="compRem">Remover</button></div>
+      <label class="compadd" id="compAdd"><input type="file" id="compArq" accept="image/*,application/pdf"><span id="compNome">📷 Anexar foto ou PDF</span></label>
+    </div>
     <label class="chk" id="repBox"><input type="checkbox" id="repetir"> <span>🔁 Repetir todo mês (lançamento fixo)</span></label>
     <div class="hint" id="repHint" style="display:none"></div>
     <div class="err" id="err"></div>

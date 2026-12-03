@@ -108,6 +108,7 @@ function itemHTML(i, comAno){
   const [y,mo,d0] = (i.data||"").split("-"), d = comAno ? `${d0}/${mo}/${String(y).slice(2)}` : d0;
   const nd = NEED[i.necessidade] || NEED.muito;
   const need = (out ? `<span class="tag" style="color:${nd.color}">${nd.label}</span>` : "") + (i.recorrenteId ? `<span class="tag fixo">🔁 Fixo</span>` : "")
+    + (i.comprovante ? `<span class="tag comp" title="Tem comprovante">📎</span>` : "")
     + (i.cartaoId && cartaoDe(i.cartaoId) ? `<span class="tag cartao">💳 ${esc(cartaoDe(i.cartaoId).nome)}${i.parcelas>1 ? ` ${i.parcela}/${i.parcelas}` : ""}</span>` : "");
   return `<div class="item" data-id="${esc(i.id)}">
       <div class="ico ${out?"out":"in"}">${out?"−":"+"}</div>

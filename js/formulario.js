@@ -78,6 +78,7 @@ function openForm(item){
   $("obs").value = item? (item.obs||"") : "";
   $("repetir").checked = !item && !!abrirComoFixo; abrirComoFixo = false; $("repetir").disabled = false;
   preencherPagamento(item);
+  prepararComprovante(item);
   $("repBox").style.display = item ? "none" : "";
   $("repHint").style.display = item && item.recorrenteId ? "" : "none";
   $("repHint").textContent = item && item.recorrenteId ? "🔁 Este é um lançamento fixo. Mudanças aqui valem só para este mês; para mudar os próximos meses, use Menu → Lançamentos fixos." : "";
@@ -121,7 +122,8 @@ async function save(e){
       }
       const {data, error} = await sb.from("lancamentos").insert(rows).select();
       if(error) throw error;
-      data.forEach(r=>items.push(norm(r)));
+      const novos = data.map(norm); novos.forEach(r=>items.push(r));
+      if(compArquivo){ const p1 = novos.find(r=>r.parcela===1); if(p1) await enviarComprovante(p1, compArquivo); }
       const d = new Date(body.data+"T12:00"); cur = new Date(d.getFullYear(), d.getMonth(), 1);
       closeForm(); render(); renderCartoes(); toast(`Compra em ${nParc}x de ${brl(base)} no ${cdSel.nome}`);
     }catch(err){ $("err").textContent = "Não foi possível salvar. Verifique a internet e tente de novo."; }
@@ -140,11 +142,13 @@ async function save(e){
     const q = editing ? sb.from("lancamentos").update(body).eq("id", editing.id) : sb.from("lancamentos").insert(body);
     const {data, error} = await q.select().single();
     if(error) throw error;
-    const row = norm(data);
+    let row = norm(data);
     if(editing) items = items.map(i=>i.id===row.id?row:i); else items.push(row);
     if(novoRec) recs.push(normRec(novoRec));
+    const compFalhou = compArquivo ? !(await enviarComprovante(row, compArquivo)) : false;
     const d = new Date(body.data+"T12:00"); cur = new Date(d.getFullYear(), d.getMonth(), 1);
-    closeForm(); render(); renderFixos(); renderCartoes(); toast(novoRec ? `Lançamento fixo criado: entra todo dia ${novoRec.dia}` : "Lançamento salvo");
+    closeForm(); render(); renderFixos(); renderCartoes();
+    toast(compFalhou ? "Lançamento salvo, mas o comprovante não foi enviado. Abra o lançamento e anexe de novo." : novoRec ? `Lançamento fixo criado: entra todo dia ${novoRec.dia}` : "Lançamento salvo");
   }catch(err){
     if(novoRec) await sb.from("recorrentes").delete().eq("id", novoRec.id);
     $("err").textContent = "Não foi possível salvar. Verifique a internet e tente de novo.";
@@ -152,7 +156,7 @@ async function save(e){
 }
 
 // lançamento → linha do banco (para recriar igual ao desfazer)
-const linhaDe = i => ({id:i.id, tipo:i.tipo, valor:i.valor, data:i.data, descricao:i.descricao||null, categoria:i.categoria, necessidade:i.necessidade||null,
+const linhaDe = i => ({comprovante:i.comprovante||null, id:i.id, tipo:i.tipo, valor:i.valor, data:i.data, descricao:i.descricao||null, categoria:i.categoria, necessidade:i.necessidade||null,
   obs:i.obs||null, recorrente_id:i.recorrenteId, recorrente_mes:i.recorrenteMes, cartao_id:i.cartaoId, parcela:i.parcela, parcelas:i.parcelas, grupo:i.grupo});
 async function desfazerExclusao(item){
   try{
@@ -165,6 +169,54 @@ async function desfazerExclusao(item){
     render(); renderCartoes(); toast("Lançamento recuperado");
   }catch(err){ toast("Não foi possível recuperar. Lance de novo, se precisar."); }
 }
+// ----- comprovante -----
+let compArquivo = null;
+function prepararComprovante(item){
+  compArquivo = null; $("compArq").value = "";
+  const tem = !!(item && item.comprovante);
+  $("compTem").style.display = tem ? "" : "none";
+  $("compAdd").style.display = tem ? "none" : "";
+  $("compAdd").classList.remove("tem"); $("compNome").textContent = "📷 Anexar foto ou PDF";
+}
+// reduz fotos grandes (lado maior 1600 px, JPEG) para caber rápido e não gastar o limite
+async function reduzirImagem(f){
+  if(!f.type.startsWith("image/") || f.type==="image/heic") return f;
+  try{
+    const img = await createImageBitmap(f), max = 1600, k = Math.min(1, max/Math.max(img.width, img.height));
+    if(k===1 && f.size < 900*1024) return f;
+    const c = document.createElement("canvas"); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(r=>c.toBlob(r, "image/jpeg", 0.82));
+    return b && b.size < f.size ? new File([b], "comprovante.jpg", {type:"image/jpeg"}) : f;
+  }catch(e){ return f; }
+}
+async function enviarComprovante(item, arquivo){
+  try{
+    const f = await reduzirImagem(arquivo);
+    if(f.size > 5*1024*1024){ toast("Arquivo grande demais (máximo 5 MB)."); return false; }
+    const ext = f.type==="application/pdf" ? "pdf" : f.type==="image/png" ? "png" : f.type==="image/webp" ? "webp" : f.type==="image/heic" ? "heic" : "jpg";
+    const caminho = `${me.id}/${item.id}-${Date.now()}.${ext}`;
+    const {error} = await sb.storage.from("comprovantes").upload(caminho, f, {contentType:f.type, upsert:false});
+    if(error) throw error;
+    const {error:e2} = await sb.from("lancamentos").update({comprovante:caminho}).eq("id", item.id);
+    if(e2){ await sb.storage.from("comprovantes").remove([caminho]); throw e2; }
+    if(item.comprovante) sb.storage.from("comprovantes").remove([item.comprovante]);
+    item.comprovante = caminho; render();
+    return true;
+  }catch(err){ return false; }
+}
+async function verComprovante(item){
+  const janela = window.open("", "_blank");
+  const {data, error} = await sb.storage.from("comprovantes").createSignedUrl(item.comprovante, 300);
+  if(error || !data){ if(janela) janela.close(); toast(modoDemo ? "Na demonstração os comprovantes não ficam guardados." : "Não foi possível abrir o comprovante."); return; }
+  if(janela) janela.location = data.signedUrl; else location.href = data.signedUrl;
+}
+async function removerComprovante(item){
+  const {error} = await sb.from("lancamentos").update({comprovante:null}).eq("id", item.id);
+  if(error){ toast("Não foi possível remover. Tente de novo."); return; }
+  sb.storage.from("comprovantes").remove([item.comprovante]);
+  item.comprovante = null; prepararComprovante(item); render(); toast("Comprovante removido");
+}
 async function del(){
   if(!editing) return;
   const id = editing.id;
@@ -176,7 +228,8 @@ async function del(){
     const apagado = editing;
     items = items.filter(i=>i.id!==id);
     closeForm(); render(); renderCartoes();
-    toast(apagado.recorrenteId ? "Lançamento excluído só deste mês" : "Lançamento excluído", ligado ? null : {rotulo:"Desfazer", fn:()=>desfazerExclusao(apagado)});
+    toast(apagado.recorrenteId ? "Lançamento excluído só deste mês" : "Lançamento excluído", ligado ? null : {rotulo:"Desfazer", fn:()=>{ apagado._volta = true; desfazerExclusao(apagado); }});
+    if(apagado.comprovante) setTimeout(()=>{ if(!apagado._volta) sb.storage.from("comprovantes").remove([apagado.comprovante]); }, ligado ? 0 : 7000);
     unlinkLanc(id);
     if(apagado.recorrenteId && apagado.recorrenteMes) pularMesFixo(apagado.recorrenteId, apagado.recorrenteMes);
   }catch(err){ $("err").textContent="Não foi possível excluir. Tente de novo."; }
@@ -211,6 +264,14 @@ function escolherCategoria(c){
 $("catList").addEventListener("click", e=>{ const r = e.target.closest("[data-cat]"); if(r) escolherCategoria(r.dataset.cat); });
 $("catList").addEventListener("keydown", e=>{ const r = e.target.closest("[data-cat]"); if(r && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); escolherCategoria(r.dataset.cat); } });
 $("catFiltro").addEventListener("click", e=>{ if(e.target.id==="catFiltroX"){ filtroCat = null; showAll = false; render(); } });
+$("compArq").addEventListener("change", ()=>{
+  const f = $("compArq").files[0]; compArquivo = f || null;
+  $("compAdd").classList.toggle("tem", !!f);
+  $("compNome").textContent = f ? `📎 ${f.name} (será enviado ao salvar)` : "📷 Anexar foto ou PDF";
+  if(f && editing && editing.comprovante){ $("compTem").style.display = "none"; $("compAdd").style.display = ""; }
+});
+$("compVer").onclick = ()=>{ if(editing) verComprovante(editing); };
+$("compRem").onclick = ()=>{ if(editing) removerComprovante(editing); };
 $("buscaEsc").addEventListener("click", e=>{ const b = e.target.closest("[data-e]"); if(!b) return;
   buscaEscopo = b.dataset.e; document.querySelectorAll("#buscaEsc .chip").forEach(c=>c.classList.toggle("on", c===b)); render(); });
 $("buscaLimpar").onclick = ()=>{ $("busca").value = ""; busca = ""; showAll = false; $("buscaLimpar").style.display = "none"; render(); $("busca").focus(); };
