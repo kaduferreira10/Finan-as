@@ -339,6 +339,19 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .clegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .hchart{position:relative}
 .hchart.yr{margin-top:4px}
+.imeses{margin-top:12px;border-top:1px solid var(--line)}
+.im{display:grid;grid-template-columns:76px 1fr 112px;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;padding:10px 2px;cursor:pointer}
+.im:last-child{border-bottom:0}
+.im:hover{background:var(--bg)}
+.im .n{font-size:13px;font-weight:600}
+.im .n small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.im .b{min-width:0}
+.im .b .mt{height:6px;border-radius:999px;background:var(--in-bg);overflow:hidden}
+.im .b .mt i{display:block;height:100%;border-radius:999px;background:var(--out)}
+.im .b span{display:block;font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.im .v{font-weight:700;font-size:14px;white-space:nowrap;text-align:right}
+.im .v small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.im.vazio .b span,.im.vazio .v{color:var(--muted);font-weight:400}
 .hchart .g{cursor:pointer;outline:none}
 .hchart .g .hit{fill:transparent}
 .hchart.hov .g:not(.on) .bars{opacity:.35}
@@ -582,6 +595,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
     <div class="chead"><h2>Últimos 6 meses</h2>
       <div class="clegend"><span><i style="background:var(--in)"></i>Entradas</span><span><i style="background:var(--out)"></i>Saídas</span></div></div>
     <div class="hchart" id="iniHistChart"></div>
+    <div class="imeses" id="iniMeses"></div>
   </section>
   </div>
 
@@ -1496,6 +1510,8 @@ function showView(v){
 $("tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) showView(b.dataset.v); });
 function irParaMesAtual(){ const d = new Date(); cur = new Date(d.getFullYear(), d.getMonth(), 1); showAll = false; render(); showView("mes"); }
 $("iniSaldo").addEventListener("click", irParaMesAtual);
+$("iniMeses").addEventListener("click", e=>{ const b = e.target.closest(".im"); if(!b) return;
+  const [y,m] = b.dataset.mk.split("-").map(Number); cur = new Date(y, m-1, 1); showAll = false; render(); showView("mes"); });
 $("tGas").onclick = irParaMesAtual;
 $("tPla").onclick = ()=>showView("pla");
 $("tSau").onclick = ()=>{ renderDiagFull(); $("dOverlay").classList.add("open"); };
@@ -1772,6 +1788,16 @@ function desenharHist(hoje){
   const idx = Object.fromEntries(meses.map((m,k)=>[m.mk,k]));
   items.forEach(i=>{ const k = idx[(i.data||"").slice(0,7)]; if(k!=null){ if(i.tipo==="entrada") meses[k].e += i.valor; else meses[k].s += i.valor; } });
   desenharColunas($("iniHistChart"), meses, {destaque:5});
+  // resumo mês a mês (mais recente primeiro)
+  $("iniMeses").innerHTML = meses.slice().reverse().map((m,k)=>{
+    const sob = m.e - m.s, nome = MESES_LONG[m.d.getMonth()], atual = k===0;
+    if(!m.e && !m.s) return `<button type="button" class="im vazio" data-mk="${m.mk}"><span class="n">${nome}</span><span class="b"><span>sem lançamentos</span></span><span class="v">—</span></button>`;
+    const g = m.e>0 ? Math.min(100, m.s/m.e*100) : 100;
+    return `<button type="button" class="im" data-mk="${m.mk}" aria-label="Abrir ${nome}: entrou ${brl(m.e)}, saiu ${brl(m.s)}">
+      <span class="n">${nome}${atual?"<small>até hoje</small>":""}</span>
+      <span class="b"><span class="mt"><i style="width:${g}%"></i></span><span>${m.e>0 ? `gastou ${Math.round(m.s/m.e*100)}% da renda` : "sem entradas"}</span></span>
+      <span class="v ${sob>=0?"pos":"neg"}">${sob>=0?"+":"−"} ${brl(Math.abs(sob))}<small>${sob>=0?"sobrou":"faltou"}</small></span></button>`;
+  }).join("");
 }
 // colunas de entradas x saídas por mês (2 séries: legenda fora, posição fixa, tooltip por mês, toque abre o mês)
 function desenharColunas(box, meses, op){
