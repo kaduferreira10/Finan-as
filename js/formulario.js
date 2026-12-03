@@ -353,8 +353,11 @@ $("fxConfNo").onclick = ()=>$("fxConfirm").classList.remove("open");
 $("fxConfYes").onclick = excluirFixo;
 $("fxOverlay").addEventListener("click", e=>{ if(e.target.id==="fxOverlay") fecharFixo(); });
 $("goOrc").onclick = ()=>{ showView("cat"); setTimeout(()=>$("orcPanel").scrollIntoView({behavior:"smooth", block:"start"}), 50); };
-$("orcList").addEventListener("change", e=>{ const i = e.target.closest("input[data-orc]"); if(i) salvarOrc(i); });
-$("orcList").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches("input[data-orc]")){ e.preventDefault(); e.target.blur(); } });
+$("orcList").addEventListener("input", e=>{ if(e.target.matches("input[data-orc]")) orcMudou(e.target); });
+$("orcList").addEventListener("change", e=>{ const i = e.target.closest("input[data-orc]"); if(i) salvarOrc(i); });   // saiu do campo: salva também
+$("orcList").addEventListener("click", e=>{ const b = e.target.closest("[data-salvar]"); if(b) salvarOrc(b.closest(".orow").querySelector("input[data-orc]")); });
+$("orcList").addEventListener("pointerdown", e=>{ if(e.target.closest("[data-salvar]")) e.preventDefault(); });   // não tira o foco antes do clique
+$("orcList").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches("input[data-orc]")){ e.preventDefault(); salvarOrc(e.target); e.target.blur(); } });
 $("iniOrc").addEventListener("click", irParaMesAtual);
 $("goCats").onclick = ()=>{ closeForm(); showView("cat"); };
 $("yprev").onclick = ()=>{ year--; renderReport(); };
