@@ -122,6 +122,7 @@ section.panel h2{font-size:14px;margin:0 0 12px;font-weight:600}
 .busca input{padding-left:38px;padding-right:40px}
 .busca input::-webkit-search-cancel-button{display:none}
 .busca button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;border-radius:8px}
+.buscaesc{display:flex;gap:6px;margin-bottom:10px}
 .buscares{background:var(--bg);border-radius:12px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.5}
 .buscares .bt{font-size:12px;color:var(--muted)}
 .buscares .bv{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:2px 0}
@@ -302,6 +303,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .plano.feito .acoes button{border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer}
 .plano.feito .acoes .del{border-color:var(--out);color:var(--out)}
 .plano.feito .acoes .sim{background:var(--out);border-color:var(--out);color:#fff}
+.plano.feito .acoes .sim2{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .ksub{margin:-6px 0 12px;font-size:14px;color:var(--muted)}
 .plano .h{display:flex;align-items:center;gap:12px}
 .plano .ico{background:var(--bg);font-size:20px;font-weight:400}
@@ -676,6 +678,10 @@ a.btn{display:block;text-align:center;text-decoration:none}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="busca" type="search" placeholder="Pesquisar (ex.: mercado, uber, ifood)" aria-label="Pesquisar lançamentos pelo nome" autocomplete="off" enterkeyhint="search">
       <button type="button" id="buscaLimpar" aria-label="Limpar pesquisa" style="display:none">×</button>
+    </div>
+    <div class="buscaesc" id="buscaEsc" style="display:none" role="group" aria-label="Onde pesquisar">
+      <button type="button" class="chip on" data-e="mes">Este mês</button>
+      <button type="button" class="chip" data-e="tudo">Todos os meses</button>
     </div>
     <div class="buscares" id="buscaRes" style="display:none"></div>
     <div class="filters" id="filters">
@@ -1073,7 +1079,7 @@ const LIST_LIMIT = 15; // quantos lançamentos aparecem antes do "Ver todos"
 let showAll = false;
 let orcs = {};          // {categoria: limite mensal}
 const ORC_PERTO = 0.8;  // a partir de 80% do limite, fica amarelo
-let busca = "";
+let busca = "", buscaEscopo = "mes";
 const semAcento = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 let editing = null;
 let formTipo = "saida", formNeed = "muito";
@@ -1120,15 +1126,15 @@ async function loadOrcs(){
   orcs = {}; data.forEach(r=>orcs[r.categoria] = Number(r.limite));
   render(); renderOrcMgr();
 }
-function itemHTML(i){
+function itemHTML(i, comAno){
   const out = i.tipo==="saida";
-  const [y,mo,d] = (i.data||"").split("-");
+  const [y,mo,d0] = (i.data||"").split("-"), d = comAno ? `${d0}/${mo}/${String(y).slice(2)}` : d0;
   const nd = NEED[i.necessidade] || NEED.muito;
   const need = out ? `<span class="tag" style="color:${nd.color}">${nd.label}</span>` : "";
   return `<div class="item" data-id="${esc(i.id)}">
       <div class="ico ${out?"out":"in"}">${out?"−":"+"}</div>
       <div class="main"><div class="d">${esc(i.descricao || i.categoria)}</div>
-        <div class="m"><span>${d}/${mo}</span><span>·</span><span>${esc(i.categoria)}</span>${need}</div></div>
+        <div class="m"><span>${comAno ? d : `${d}/${mo}`}</span><span>·</span><span>${esc(i.categoria)}</span>${need}</div></div>
       <div class="amt ${out?"neg":"pos"}">${out?"−":"+"} ${brl(i.valor)}</div></div>`;
 }
 function render(){
@@ -1182,7 +1188,20 @@ function render(){
   // lista
   let l = m.slice();
   const termo = semAcento(busca.trim());
-  if(termo){
+  $("buscaEsc").style.display = termo ? "" : "none";
+  if(termo && buscaEscopo==="tudo"){
+    const bate = i => semAcento((i.descricao||"") + " " + (i.categoria||"")).includes(termo);
+    l = items.filter(bate);
+    const soma = t => l.filter(i=>i.tipo===t).reduce((s,i)=>s+i.valor,0), qtd = t => l.filter(i=>i.tipo===t).length;
+    const sT = soma("saida"), eT = soma("entrada");
+    const meses = new Set(l.filter(i=>i.tipo==="saida").map(i=>i.data.slice(0,7))).size;
+    const datas = l.map(i=>i.data).sort(), desde = datas.length ? new Date(datas[0]+"T12:00").toLocaleDateString("pt-BR",{month:"short",year:"numeric"}).replace(". de "," de ") : "";
+    const box = $("buscaRes"); box.style.display = "";
+    box.innerHTML = !l.length ? `<div class="bs">Nada encontrado para “<b>${esc(busca.trim())}</b>” em nenhum mês.</div>`
+      : `<div class="bt">${sT || !eT ? "Gasto" : "Recebido"} com “${esc(busca.trim())}” em todos os meses</div><div class="bv ${sT || !eT ? "neg" : "pos"}">${brl(sT || eT)}</div>
+        <div class="bs">${sT || !eT ? `${qtd("saida")} ${plural(qtd("saida"),"saída","saídas")}${meses>1 ? ` em ${meses} meses · média de <b>${brl(sT/meses)}</b> por mês` : ""}${eT ? ` · entradas <b>${brl(eT)}</b>` : ""}` : `${qtd("entrada")} ${plural(qtd("entrada"),"entrada","entradas")}`}</div>
+        <div class="bs">Desde ${desde}</div>`;
+  } else if(termo){
     const bate = i => semAcento((i.descricao||"") + " " + (i.categoria||"")).includes(termo);
     l = l.filter(bate);
     const ano = cur.getFullYear(), noMes = l, noAno = items.filter(i=>(i.data||"").startsWith(ano+"-") && bate(i));
@@ -1210,7 +1229,8 @@ function render(){
     more.style.display = "";
     more.textContent = showAll ? "Recolher lista" : "Ver todos";
   } else more.style.display = "none";
-  $("list").innerHTML = l.length ? l.map(itemHTML).join("") : `<div class="empty">${termo ? "Nenhum lançamento com esse nome neste mês." : "Nenhum lançamento por aqui ainda. Toque em “+ Lançamento” para começar."}</div>`;
+  const comAno = termo && buscaEscopo==="tudo";
+  $("list").innerHTML = l.length ? l.map(i=>itemHTML(i, comAno)).join("") : `<div class="empty">${termo ? (buscaEscopo==="tudo" ? "Nenhum lançamento com esse nome." : "Nenhum lançamento com esse nome neste mês.") : "Nenhum lançamento por aqui ainda. Toque em “+ Lançamento” para começar."}</div>`;
   renderWelcome();
   renderReport();
   renderContas();
@@ -1604,6 +1624,8 @@ $("busca").addEventListener("input", ()=>{
   clearTimeout(buscaTimer); buscaTimer = setTimeout(()=>{ busca = $("busca").value; showAll = !!busca.trim(); render(); }, 150);
 });
 $("busca").addEventListener("keydown", e=>{ if(e.key==="Enter") e.target.blur(); });
+$("buscaEsc").addEventListener("click", e=>{ const b = e.target.closest("[data-e]"); if(!b) return;
+  buscaEscopo = b.dataset.e; document.querySelectorAll("#buscaEsc .chip").forEach(c=>c.classList.toggle("on", c===b)); render(); });
 $("buscaLimpar").onclick = ()=>{ $("busca").value = ""; busca = ""; showAll = false; $("buscaLimpar").style.display = "none"; render(); $("busca").focus(); };
 $("filters").addEventListener("click", e=>{
   const b = e.target.closest(".chip"); if(!b) return;
@@ -2488,9 +2510,10 @@ function realizadoHTML(pl){
       <div style="min-width:0"><div class="t">${esc(pl.titulo)}</div><div class="o">${esc([t.n, pl.onde].filter(Boolean).join(" · "))}</div></div>
       <div class="pct pos">✓</div></div>
     <div class="ok"><span>Realizado em <b>${quando}</b></span><span>${l ? `Gasto lançado <b>${brl(l.valor)}</b>` : `Meta <b>${brl(pl.alvo)}</b>`}</span></div>
-    <div class="acoes"><button type="button" class="del" data-del="${pl.id}">Excluir</button></div>
+    <div class="acoes">${acoesRealizado(pl.id)}</div>
   </div>`;
 }
+const acoesRealizado = id => `<button type="button" data-desfazer="${id}">Desfazer</button><button type="button" class="del" data-del="${id}">Excluir</button>`;
 function renderPlanos(){
   if(!$("v-pla")) return;
   $("pSetup").style.display = planosOk ? "none" : "block";
@@ -2651,15 +2674,31 @@ $("pDoneList").addEventListener("click", async e=>{
   const acoes = card.querySelector(".acoes"), id = card.dataset.pid, pl = planos.find(p=>p.id===id);
   if(e.target.closest("[data-del]")){
     acoes.innerHTML = `<span>Excluir da lista?${pl && pl.lancamentoId ? " O gasto nas saídas continua." : ""}</span><button type="button" data-nao>Manter</button><button type="button" class="sim" data-sim>Excluir</button>`;
+  } else if(e.target.closest("[data-desfazer]")){
+    const l = pl && pl.lancamentoId ? items.find(i=>i.id===pl.lancamentoId) : null;
+    acoes.innerHTML = `<span>Voltar para Meus planos?${l ? ` A saída de ${brl(l.valor)} também será apagada.` : ""}</span><button type="button" data-nao>Cancelar</button><button type="button" class="sim2" data-simdesf>Desfazer</button>`;
+  } else if(e.target.closest("[data-simdesf]")){
+    acoes.querySelectorAll("button").forEach(b=>b.disabled = true);
+    try{
+      if(pl && pl.lancamentoId){
+        const {error} = await sb.from("lancamentos").delete().eq("id", pl.lancamentoId);
+        if(error) throw error;
+        items = items.filter(i=>i.id!==pl.lancamentoId);
+      }
+      const {data:u, error:e2} = await sb.from("planos").update({concluido_em:null, lancamento_id:null}).eq("id", id).select().single();
+      if(e2 || !u) throw e2 || new Error("plano");
+      planos = planos.map(p=>p.id===id ? normPlano(u) : p);
+      render(); renderPlanos(); toast("Plano voltou para Meus planos");
+    }catch(err){ toast("Não foi possível desfazer. Tente de novo."); render(); renderPlanos(); }
   } else if(e.target.closest("[data-nao]")){
-    acoes.innerHTML = `<button type="button" class="del" data-del="${id}">Excluir</button>`;
+    acoes.innerHTML = acoesRealizado(id);
   } else if(e.target.closest("[data-sim]")){
     acoes.querySelectorAll("button").forEach(b=>b.disabled = true);
     try{
       const {error} = await sb.from("planos").delete().eq("id", id);
       if(error) throw error;
       planos = planos.filter(p=>p.id!==id); renderPlanos(); renderInicio(); toast("Plano excluído");
-    }catch(err){ toast("Não foi possível excluir. Tente de novo."); acoes.innerHTML = `<button type="button" class="del" data-del="${id}">Excluir</button>`; }
+    }catch(err){ toast("Não foi possível excluir. Tente de novo."); acoes.innerHTML = acoesRealizado(id); }
   }
 });
 
