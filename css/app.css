@@ -162,7 +162,12 @@ section.panel h2{font-size:14px;margin:0 0 12px;font-weight:600}
 .orcres{font-size:13px;border-radius:10px;padding:9px 11px;margin-bottom:12px;background:var(--bg)}
 .orcdica{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.45}
 .orclist{display:grid;gap:0}
-.orow{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.orow{display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.orow.sujo{grid-template-columns:1fr 110px auto}
+.orcok{display:none;border:0;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:13px;font-weight:700;padding:9px 12px;border-radius:10px;cursor:pointer}
+.orow.sujo .orcok{display:block}
+.orow.sujo input{border-color:var(--ink)}
+.orow.salvo small{color:var(--in);font-weight:600}
 .orow:first-child{border-top:0}
 .orow span{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .orow span small{display:block;font-size:11px;color:var(--muted)}

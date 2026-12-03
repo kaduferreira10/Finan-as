@@ -66,23 +66,38 @@ function renderOrcMgr(){
   Object.keys(orcs).forEach(c=>{ if(!list.includes(c)) list.push(c); });
   const mk = monthKey(new Date());
   const gasto = {}; items.forEach(i=>{ if(i.tipo==="saida" && (i.data||"").startsWith(mk)) gasto[i.categoria] = (gasto[i.categoria]||0)+i.valor; });
-  box.innerHTML = list.map(c=>`<label class="orow"><span>${esc(c)}<small>${gasto[c] ? `gasto este mês: ${brl(gasto[c])}` : "sem gasto este mês"}</small></span>
-    <input inputmode="decimal" placeholder="Sem limite" data-orc="${esc(c)}" value="${orcs[c] ? vBR(orcs[c]) : ""}" aria-label="Limite por mês para ${esc(c)}"></label>`).join("");
+  box.innerHTML = list.map(c=>{ const info = gasto[c] ? `gasto este mês: ${brl(gasto[c])}` : "sem gasto este mês";
+    return `<div class="orow"><span>${esc(c)}<small data-info="${esc(info)}">${info}</small></span>
+    <input inputmode="decimal" enterkeyhint="done" placeholder="Sem limite" data-orc="${esc(c)}" value="${orcs[c] ? vBR(orcs[c]) : ""}" aria-label="Limite por mês para ${esc(c)}">
+    <button type="button" class="orcok" data-salvar aria-label="Salvar orçamento de ${esc(c)}">Salvar</button></div>`; }).join("");
+}
+// mostra o botão "Salvar" só quando o valor digitado é diferente do que está salvo
+function orcMudou(inp){
+  const c = inp.dataset.orc, txt = inp.value.trim(), v = txt ? parseValor(txt) : 0;
+  inp.closest(".orow").classList.toggle("sujo", (orcs[c]||0) !== (isFinite(v) ? v : -1));
+}
+function orcSalvo(inp, txt){
+  const row = inp.closest(".orow"), sm = row.querySelector("small");
+  row.classList.remove("sujo"); row.classList.add("salvo"); sm.textContent = txt;
+  clearTimeout(row._t); row._t = setTimeout(()=>{ row.classList.remove("salvo"); sm.textContent = sm.dataset.info; }, 2500);
 }
 async function salvarOrc(inp){
+  if(inp._salvando) return;
   const c = inp.dataset.orc, txt = inp.value.trim(), v = txt ? parseValor(txt) : 0;
-  if(txt && !(v>0)){ toast("Digite um valor maior que zero ou deixe em branco"); inp.value = orcs[c] ? vBR(orcs[c]) : ""; return; }
-  if((orcs[c]||0) === (v||0)) return;
+  if(txt && !(v>0)){ toast("Digite um valor maior que zero ou deixe em branco"); inp.value = orcs[c] ? vBR(orcs[c]) : ""; orcMudou(inp); return; }
+  if((orcs[c]||0) === (v||0)){ inp.closest(".orow").classList.remove("sujo"); return; }
+  inp._salvando = true;
   try{
     if(v>0){
       const {error} = await sb.from("orcamentos").upsert({categoria:c, limite:v, user_id:me.id}, {onConflict:"user_id,categoria"});
-      if(error) throw error; orcs[c] = v; inp.value = vBR(v); toast(`Orçamento de ${c}: ${brl(v)}/mês`);
+      if(error) throw error; orcs[c] = v; inp.value = vBR(v); orcSalvo(inp, `✓ Salvo: até ${brl(v)} por mês`);
     } else {
       const {error} = await sb.from("orcamentos").delete().eq("categoria", c);
-      if(error) throw error; delete orcs[c]; toast(`${c} sem limite`);
+      if(error) throw error; delete orcs[c]; orcSalvo(inp, "✓ Salvo: sem limite");
     }
     render();
-  }catch(err){ toast("Não foi possível salvar o orçamento. Tente de novo."); inp.value = orcs[c] ? vBR(orcs[c]) : ""; }
+  }catch(err){ toast("Não foi possível salvar o orçamento. Tente de novo."); inp.value = orcs[c] ? vBR(orcs[c]) : ""; orcMudou(inp); }
+  finally{ inp._salvando = false; }
 }
 async function loadOrcs(){
   const {data, error} = await sb.from("orcamentos").select("categoria,limite");
