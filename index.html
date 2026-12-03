@@ -98,6 +98,24 @@ section.panel h2{font-size:14px;margin:0 0 12px;font-weight:600}
 .cat .r .top b{font-weight:600;font-variant-numeric:tabular-nums}
 .cat .track{height:6px;background:var(--line);border-radius:999px;overflow:hidden}
 .cat .track div{height:100%;background:var(--out);border-radius:999px}
+.cat .r .top b small{font-weight:400;color:var(--muted)}
+.cat .track.neutro div{background:var(--n3);opacity:.55}
+.cat .track.orc div{background:var(--in)}
+.cat .track.orc.perto div{background:var(--n2)}
+.cat .track.orc.passou div{background:var(--out)}
+.cat .r .st{font-size:11px;margin-top:3px;color:var(--muted)}
+.cat .r .st.perto{color:var(--n2)} .cat .r .st.passou{color:var(--out)}
+.lnk{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:2px 0}
+.orcres{font-size:13px;border-radius:10px;padding:9px 11px;margin-bottom:12px;background:var(--bg)}
+.orcdica{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+.orclist{display:grid;gap:0}
+.orow{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.orow:first-child{border-top:0}
+.orow span{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orow span small{display:block;font-size:11px;color:var(--muted)}
+.orow input{padding:8px 10px;text-align:right}
+.orcini{font-size:13px;line-height:1.5}
+.orcini b{font-weight:600}
 .empty{font-size:13px;color:var(--muted);padding:6px 0}
 .busca{position:relative;margin-bottom:10px}
 .busca svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
@@ -602,6 +620,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
     <button type="button" class="tile" id="tGas"><span class="tl">Maior gasto do mês</span><span class="tv" id="tGasV">—</span><span class="meter out" id="tGasM"><i></i></span><span class="ts" id="tGasS"></span></button>
   </div>
 
+  <section class="panel clk orcini" id="iniOrc" style="display:none"></section>
+
   <section class="panel" id="iniHist">
     <div class="chead"><h2>Últimos 6 meses</h2>
       <div class="clegend"><span><i style="background:var(--in)"></i>Entradas</span><span><i style="background:var(--out)"></i>Saídas</span></div></div>
@@ -645,7 +665,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
   </section>
 
   <section class="panel">
-    <h2>Saídas por categoria</h2>
+    <div class="chead"><h2>Saídas por categoria</h2><button type="button" class="lnk" id="goOrc">Orçamentos</button></div>
+    <div class="orcres" id="orcRes" style="display:none"></div>
     <div class="cat" id="catList"></div>
   </section>
 
@@ -739,6 +760,11 @@ a.btn{display:block;text-align:center;text-decoration:none}
       <button type="button" class="btn primary" id="mgrAdd" style="padding:0 16px">Adicionar</button>
     </div>
     <div id="mgrList"></div>
+  </section>
+  <section class="panel" id="orcPanel">
+    <h2>Orçamento por categoria</h2>
+    <p class="orcdica">Defina quanto quer gastar por mês em cada categoria. A barra fica <b style="color:var(--n2)">amarela</b> perto do limite e <b style="color:var(--out)">vermelha</b> quando passa. Deixe em branco para não ter limite.</p>
+    <div class="orclist" id="orcList"></div>
   </section>
   </div>
 </div>
@@ -1045,6 +1071,8 @@ let cur = new Date(); cur.setDate(1);
 let filter = "all";
 const LIST_LIMIT = 15; // quantos lançamentos aparecem antes do "Ver todos"
 let showAll = false;
+let orcs = {};          // {categoria: limite mensal}
+const ORC_PERTO = 0.8;  // a partir de 80% do limite, fica amarelo
 let busca = "";
 const semAcento = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 let editing = null;
@@ -1055,6 +1083,43 @@ function isExtra(cat){ return cat !== "Salário"; }
 function mesAno(d){ const s=d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); return s.charAt(0).toUpperCase()+s.slice(1); }
 function monthKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1); }
 
+function situacaoOrc(byCat){
+  const passou = [], perto = [];
+  Object.entries(orcs).forEach(([c,lim])=>{ const v = byCat[c]||0, r = v/lim;
+    if(r>1) passou.push({c, v, lim, r}); else if(r>=ORC_PERTO) perto.push({c, v, lim, r}); });
+  passou.sort((a,b)=>b.r-a.r); perto.sort((a,b)=>b.r-a.r);
+  return {passou, perto};
+}
+function renderOrcMgr(){
+  const box = $("orcList"); if(!box) return;
+  const list = catsFor("saida").slice();
+  Object.keys(orcs).forEach(c=>{ if(!list.includes(c)) list.push(c); });
+  const mk = monthKey(new Date());
+  const gasto = {}; items.forEach(i=>{ if(i.tipo==="saida" && (i.data||"").startsWith(mk)) gasto[i.categoria] = (gasto[i.categoria]||0)+i.valor; });
+  box.innerHTML = list.map(c=>`<label class="orow"><span>${esc(c)}<small>${gasto[c] ? `gasto este mês: ${brl(gasto[c])}` : "sem gasto este mês"}</small></span>
+    <input inputmode="decimal" placeholder="Sem limite" data-orc="${esc(c)}" value="${orcs[c] ? vBR(orcs[c]) : ""}" aria-label="Limite por mês para ${esc(c)}"></label>`).join("");
+}
+async function salvarOrc(inp){
+  const c = inp.dataset.orc, txt = inp.value.trim(), v = txt ? parseValor(txt) : 0;
+  if(txt && !(v>0)){ toast("Digite um valor maior que zero ou deixe em branco"); inp.value = orcs[c] ? vBR(orcs[c]) : ""; return; }
+  if((orcs[c]||0) === (v||0)) return;
+  try{
+    if(v>0){
+      const {error} = await sb.from("orcamentos").upsert({categoria:c, limite:v, user_id:me.id}, {onConflict:"user_id,categoria"});
+      if(error) throw error; orcs[c] = v; inp.value = vBR(v); toast(`Orçamento de ${c}: ${brl(v)}/mês`);
+    } else {
+      const {error} = await sb.from("orcamentos").delete().eq("categoria", c);
+      if(error) throw error; delete orcs[c]; toast(`${c} sem limite`);
+    }
+    render();
+  }catch(err){ toast("Não foi possível salvar o orçamento. Tente de novo."); inp.value = orcs[c] ? vBR(orcs[c]) : ""; }
+}
+async function loadOrcs(){
+  const {data, error} = await sb.from("orcamentos").select("categoria,limite");
+  if(error) return;
+  orcs = {}; data.forEach(r=>orcs[r.categoria] = Number(r.limite));
+  render(); renderOrcMgr();
+}
 function itemHTML(i){
   const out = i.tipo==="saida";
   const [y,mo,d] = (i.data||"").split("-");
@@ -1093,12 +1158,26 @@ function render(){
   // categoria
   const byCat = {};
   outs.forEach(i => byCat[i.categoria] = (byCat[i.categoria]||0)+i.valor);
-  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
-  const max = cats.length?cats[0][1]:1;
-  $("catList").innerHTML = cats.length ? cats.map(([c,v])=>`
-    <div class="r"><div class="top"><span>${esc(c)}</span><b>${brl(v)}</b></div>
-    <div class="track"><div style="width:${v/max*100}%"></div></div></div>`).join("")
-    : `<div class="empty">Nenhuma saída neste mês.</div>`;
+  Object.keys(orcs).forEach(c=>{ if(!(c in byCat)) byCat[c] = 0; });   // categoria com orçamento aparece mesmo sem gasto
+  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
+  const max = Math.max(1, ...cats.map(([,v])=>v));
+  const est = situacaoOrc(byCat), temOrc = Object.keys(orcs).length>0;
+  $("catList").innerHTML = cats.length ? cats.map(([c,v])=>{
+    const lim = orcs[c];
+    if(!lim) return `<div class="r"><div class="top"><span>${esc(c)}</span><b>${brl(v)}</b></div>
+      <div class="track${temOrc?" neutro":""}"><div style="width:${v/max*100}%"></div></div></div>`;
+    const r = v/lim, cls = r>1 ? "passou" : r>=ORC_PERTO ? "perto" : "";
+    const st = r>1 ? `Passou ${brl(v-lim)} do limite` : `${Math.round(r*100)}% do limite · restam ${brl(lim-v)}`;
+    return `<div class="r"><div class="top"><span>${esc(c)}</span><b>${brl(v)} <small>de ${brl(lim)}</small></b></div>
+      <div class="track orc ${cls}"><div style="width:${Math.min(100, r*100)}%"></div></div><div class="st ${cls}">${st}</div></div>`;
+  }).join("") : `<div class="empty">Nenhuma saída neste mês.</div>`;
+  const ores = $("orcRes");
+  if(est.passou.length || est.perto.length){
+    ores.style.display = "";
+    ores.innerHTML = est.passou.length
+      ? `⚠️ <b>${est.passou.length} ${plural(est.passou.length,"categoria passou","categorias passaram")} do orçamento:</b> ${est.passou.map(x=>esc(x.c)).join(", ")}.`
+      : `🟡 Perto do limite: ${est.perto.map(x=>`${esc(x.c)} (${Math.round(x.r*100)}%)`).join(", ")}.`;
+  } else ores.style.display = "none";
 
   // lista
   let l = m.slice();
@@ -1547,6 +1626,7 @@ function showView(v){
   esconderTip();
   if(v==="ini" && items.length) renderInicio();
   if(v==="rel") renderReport();
+  if(v==="cat") renderOrcMgr();
 }
 $("tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) showView(b.dataset.v); });
 function irParaMesAtual(){ const d = new Date(); cur = new Date(d.getFullYear(), d.getMonth(), 1); showAll = false; render(); showView("mes"); }
@@ -1562,6 +1642,10 @@ $("tCon").onclick = ()=>{ const d = new Date(); cmes = new Date(d.getFullYear(),
   document.querySelectorAll("#cFilters .chip").forEach(c=>c.classList.toggle("on", c.dataset.f===cFilter));
   renderContas(); showView("con"); };
 $("catBtn").onclick = ()=>showView("cat");
+$("goOrc").onclick = ()=>{ showView("cat"); setTimeout(()=>$("orcPanel").scrollIntoView({behavior:"smooth", block:"start"}), 50); };
+$("orcList").addEventListener("change", e=>{ const i = e.target.closest("input[data-orc]"); if(i) salvarOrc(i); });
+$("orcList").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches("input[data-orc]")){ e.preventDefault(); e.target.blur(); } });
+$("iniOrc").addEventListener("click", irParaMesAtual);
 $("goCats").onclick = ()=>{ closeForm(); showView("cat"); };
 $("yprev").onclick = ()=>{ year--; renderReport(); };
 $("ynext").onclick = ()=>{ year++; renderReport(); };
@@ -1901,6 +1985,12 @@ function renderInicio(){
   $("iniIn").textContent = brl(tIn); $("iniOut").textContent = brl(tOut);
   desenharSpark(hoje);
   desenharHist(hoje);
+  // orçamento estourado ou perto
+  const porCatMes = {}; outs.forEach(i=>porCatMes[i.categoria]=(porCatMes[i.categoria]||0)+i.valor);
+  const eo = situacaoOrc(porCatMes), io = $("iniOrc");
+  if(eo.passou.length){ io.style.display = ""; io.innerHTML = `⚠️ <b>${eo.passou.map(x=>esc(x.c)).join(", ")}</b> ${eo.passou.length>1?"passaram":"passou"} do orçamento do mês` + (eo.passou.length===1 ? ` (${brl(eo.passou[0].v)} de ${brl(eo.passou[0].lim)})` : "") + `.`; }
+  else if(eo.perto.length){ io.style.display = ""; io.innerHTML = `🟡 <b>${eo.perto.map(x=>esc(x.c)).join(", ")}</b> ${eo.perto.length>1?"estão":"está"} perto do limite do orçamento.`; }
+  else io.style.display = "none";
   // contas
   if(!contasLoaded) set("tCon", "…", "");
   else if(!contasOk || !contas.length) set("tCon", "Nenhuma", "Toque para cadastrar");
@@ -2804,6 +2894,7 @@ async function loadAll(){
   }
   items = all.map(norm); loaded = true; showNotice(""); render();
   loadCats();
+  loadOrcs();
   loadContas();
   loadPlanos();
 }
@@ -2865,7 +2956,7 @@ function abrirNome(editar){
 }
 async function onSession(session){
   me = session ? session.user : null;
-  loaded = false; contas = []; prevs = {}; contasLoaded = false; contasOk = true; planos = []; planosLoaded = false; planosOk = true;
+  loaded = false; contas = []; prevs = {}; orcs = {}; contasLoaded = false; contasOk = true; planos = []; planosLoaded = false; planosOk = true;
   if(!me){ items=[]; custom={saida:[],entrada:[]}; render(); renderMgr(); renderHello(); acesso = {ativo:true, testeAte:null}; renderTrial(); showScreen("login"); return; }
   $("who").textContent = me.email;
   if(needPassword){
