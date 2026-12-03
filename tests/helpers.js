@@ -21,6 +21,8 @@ async function abrir(seed = {}, hoje = [2026, 10, 26, 10], opcoes = {}){
   await page.addInitScript(([seed, hoje, ls]) => {
     window.__SEED = seed;
     try{ localStorage.clear(); Object.entries(ls || {}).forEach(([k, v]) => localStorage.setItem(k, v)); }catch(e){}
+    // a retrospectiva abre sozinha no começo do mês; nos testes ela começa como "já vista" (menos quando o teste pede)
+    if(!seed.__retro){ const p = new Date(hoje[0], hoje[1]-1, 1); try{ localStorage.setItem(`retro-u1-${p.getFullYear()}-${String(p.getMonth()+1).padStart(2,"0")}`, "1"); }catch(e){} }
     const D = Date, fixo = new D(hoje[0], hoje[1], hoje[2], hoje[3] || 10, 0, 0).getTime();
     window.Date = class extends D { constructor(...a){ super(...(a.length ? a : [fixo])); } static now(){ return fixo; } };
   }, [seed, hoje, opcoes.localStorage || {}]);

@@ -140,6 +140,7 @@
       </div>
       <button class="export" id="exportBtn">⬇ Exportar planilha (.xlsx)</button>
     </div>
+    <button type="button" class="retrobtn" id="retroBtn">📅 Retrospectiva do mês</button>
     <div class="cards">
       <div class="card"><div class="lbl">Saldo do ano</div><div class="val" id="ySaldo">R$ 0,00</div><div class="sub" id="ySaldoSub"></div></div>
       <div class="card"><div class="lbl">Entradas no ano</div><div class="val pos" id="yIn">R$ 0,00</div><div class="sub" id="yInSub"></div></div>
@@ -645,6 +646,15 @@
   </form>
 </div>
 
+<div class="overlay" id="rtOverlay">
+  <div class="sheet rtsheet" role="dialog" aria-labelledby="rtTitulo">
+    <div class="month rtnav"><button type="button" id="rtPrev" aria-label="Mês anterior">‹</button><span id="rtMes"></span><button type="button" id="rtNext" aria-label="Próximo mês">›</button></div>
+    <h3 id="rtTitulo">Retrospectiva</h3>
+    <div id="rtCorpo"></div>
+    <div class="actions"><button type="button" class="btn primary" id="rtOk">Fechar</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="dOverlay">
   <div class="sheet">
     <div class="dhead"><div class="ring big" id="dRingBig"></div>
@@ -735,6 +745,7 @@
 <script src="js/temas.js"></script>
 <script src="js/planos.js"></script>
 <script src="js/diagnostico.js"></script>
+<script src="js/retrospectiva.js"></script>
 <script src="js/sessao.js"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@ async function loadAll(){
   loadContas();
   loadPlanos();
   executarAtalho();
+  setTimeout(retroAutomatica, 1500);
 }
 // atalhos do ícone do app (manifest.json → shortcuts): ?acao=lancar | contas | importar
 let atalhoFeito = false;
