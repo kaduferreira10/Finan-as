@@ -124,6 +124,10 @@ section.panel h2{font-size:14px;margin:0 0 12px;font-weight:600}
 .fxresumo .l{font-size:11px;color:var(--muted)}
 .fxresumo .v{font-weight:700;font-size:15px;margin-top:2px}
 .item.pausado{opacity:.55}
+.tag.lancado{color:var(--in)}
+.fxmes{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border-radius:10px;padding:10px 12px;margin:-4px 0 14px;font-size:13px}
+.fxmes button{flex:none;border:0;background:var(--in);color:#fff;font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;cursor:pointer}
+.fxmes button:disabled{opacity:.6}
 .linkcat{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:6px 0 0}
 #catList .r[data-cat]{cursor:pointer;border-radius:8px;margin:-4px;padding:4px}
 #catList .r[data-cat]:hover{background:var(--bg)}
@@ -296,6 +300,10 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .passo.ok .tx b{text-decoration:line-through}
 .passo button{border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .passo.ok button{display:none}
+.pacoes{display:flex;gap:6px;align-items:center}
+.passo button.pl{border:0;padding:6px 4px;color:var(--muted);text-decoration:underline;font-weight:500}
+.passo.pul .tx{color:var(--muted)}
+.passo.pul .ck{color:var(--muted)}
 .welcome ol{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.55}
 .welcome ol li{margin-bottom:6px}
 .welcome p{font-size:13px;color:var(--muted);margin:0 0 12px}

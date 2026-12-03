@@ -49,6 +49,28 @@ async function pularMesFixo(recId, mk){
   const {error} = await sb.from("recorrentes").update({pulados:pul}).eq("id", recId);
   if(!error) r.pulados = pul;
 }
+// situação do fixo no mês atual: já lançado, ainda vai entrar, pulado ou pausado
+function situacaoFixo(r){
+  const mk = monthKey(new Date()), l = items.find(i=>i.recorrenteId===r.id && i.recorrenteMes===mk);
+  if(l) return {k:"lancado", txt:`✓ Lançado em ${dm(l.data)}`, item:l};
+  if(!r.ativo) return {k:"pausado", txt:"Pausado"};
+  if(r.pulados.includes(mk)) return {k:"pulado", txt:"Excluído deste mês"};
+  if(r.inicio > mk) return {k:"futuro", txt:`Começa em ${nomeMesCurto(r.inicio)}`};
+  return {k:"aguarda", txt:`Entra sozinho dia ${diaNoMes(mk, r.dia)}`};
+}
+async function lancarFixoAgora(r){
+  const mk = monthKey(new Date()), hoje = todayISO();
+  $("fxAgora").disabled = true;
+  try{
+    if(r.pulados.includes(mk)){ const pul = r.pulados.filter(m=>m!==mk); const {error} = await sb.from("recorrentes").update({pulados:pul}).eq("id", r.id); if(error) throw error; r.pulados = pul; }
+    const {data, error} = await sb.from("lancamentos").insert({tipo:r.tipo, valor:r.valor, data:hoje, descricao:r.descricao||null, categoria:r.categoria,
+      necessidade:r.tipo==="saida" ? (r.necessidade||"muito") : null, recorrente_id:r.id, recorrente_mes:mk}).select().single();
+    if(error) throw error;
+    items.push(norm(data));
+    fecharFixo(); render(); renderFixos(); toast(`${r.descricao || r.categoria} lançado hoje · ${brl(r.valor)}`);
+  }catch(err){ $("fxErr").textContent = /duplicate|unique/i.test(err.message||"") ? "Este fixo já foi lançado neste mês." : "Não foi possível lançar. Tente de novo."; }
+  finally{ const b = $("fxAgora"); if(b) b.disabled = false; }
+}
 function renderFixos(){
   const box = $("fxList"); if(!box) return;
   const ativos = recs.filter(r=>r.ativo);
@@ -59,7 +81,8 @@ function renderFixos(){
     return `<div class="item${r.ativo?"":" pausado"}" data-rec="${r.id}">
       <div class="ico day ${out?"out":"in"}">${pad(r.dia)}</div>
       <div class="main"><div class="d">${esc(r.descricao || r.categoria)}</div>
-        <div class="m"><span>todo dia ${r.dia}</span><span>·</span><span>${esc(r.categoria)}</span>${r.ativo?"":`<span class="tag">Pausado</span>`}</div></div>
+        <div class="m"><span>todo dia ${r.dia}</span><span>·</span><span>${esc(r.categoria)}</span>${(()=>{ const s = situacaoFixo(r);
+          return s.k==="lancado" ? `<span class="tag lancado">✓ lançado</span>` : s.k==="pausado" ? `<span class="tag">Pausado</span>` : s.k==="pulado" ? `<span class="tag">excluído deste mês</span>` : ""; })()}</div></div>
       <div class="amt ${out?"neg":"pos"}">${out?"−":"+"} ${brl(r.valor)}</div></div>`; }).join("")
     : `<div class="empty">Nenhum lançamento fixo ainda. Toque em “+ Fixo” para criar o primeiro (por exemplo, o seu salário).</div>`;
   renderWelcome();
@@ -71,6 +94,9 @@ function abrirFixo(r){
   const list = catsFor(r.tipo).slice(); if(!list.includes(r.categoria)) list.push(r.categoria);
   $("fxCat").innerHTML = list.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join(""); $("fxCat").value = r.categoria;
   $("fxAtivo").checked = r.ativo; $("fxErr").textContent = ""; $("fxConfirm").classList.remove("open");
+  const s = situacaoFixo(r), podeLancar = s.k==="aguarda" || s.k==="pulado";
+  $("fxMes").innerHTML = `<span><b>${nomeMesCurto(monthKey(new Date())).replace(/^./, c=>c.toUpperCase())}:</b> ${s.txt}</span>` + (podeLancar ? `<button type="button" id="fxAgora">${r.tipo==="saida" ? "Paguei, lançar agora" : "Recebi, lançar agora"}</button>` : "");
+  if(podeLancar) $("fxAgora").onclick = ()=>lancarFixoAgora(r);
   $("fxOverlay").classList.add("open");
 }
 function fecharFixo(){ $("fxOverlay").classList.remove("open"); fxEditing = null; }
@@ -238,18 +264,28 @@ const PASSOS = [
   {k:"plano", t:"Crie um plano", d:"Uma viagem, uma reserva, uma compra…", feito:()=>planos.length>0, ir:()=>{ showView("pla"); openPlano(); }},
   {k:"extrato", t:"Importe o extrato do banco", d:"Opcional: traz vários lançamentos de uma vez.", feito:()=>items.some(i=>i.obs==="Importado do extrato"), ir:()=>abrirImport()}
 ];
+const passosPulados = () => (me && me.user_metadata && Array.isArray(me.user_metadata.passos_pulados)) ? me.user_metadata.passos_pulados : [];
+async function marcarPasso(k, pular){
+  const lista = passosPulados().filter(x=>x!==k).concat(pular ? [k] : []);
+  me.user_metadata = Object.assign({}, me.user_metadata, {passos_pulados:lista});
+  renderWelcome();
+  const {data, error} = await sb.auth.updateUser({data:{passos_pulados:lista}});
+  if(!error && data && data.user) me = data.user;
+}
 function renderWelcome(){
   let dismissed = false;
   try{ dismissed = !!(welcomeKey() && localStorage.getItem(welcomeKey())); }catch(e){}
   if(!me || !loaded || dismissed){ $("welcome").style.display = "none"; return; }
-  const feitos = PASSOS.filter(p=>p.feito()).length;
-  const mostrar = feitos < PASSOS.length;
+  const pulados = passosPulados();
+  const feitos = PASSOS.filter(p=>p.feito()).length, resolvidos = PASSOS.filter(p=>p.feito() || pulados.includes(p.k)).length;
+  const mostrar = resolvidos < PASSOS.length;
   $("welcome").style.display = mostrar ? "" : "none";
   if(!mostrar) return;
   $("welcomeTit").textContent = items.length ? "Aproveite tudo o que o Salduu+ faz" : "Boas-vindas! Primeiros passos";
-  $("passosCont").textContent = `${feitos} de ${PASSOS.length}`;
-  $("passosBar").style.width = (feitos/PASSOS.length*100) + "%";
-  $("passosList").innerHTML = PASSOS.map(p=>{ const ok = p.feito();
-    return `<div class="passo${ok?" ok":""}"><span class="ck" aria-hidden="true">✓</span><span class="tx"><b>${p.t}</b><small>${p.d}</small></span>
-      <button type="button" data-passo="${p.k}" aria-label="${p.t}">Fazer</button></div>`; }).join("");
+  $("passosCont").textContent = `${feitos} de ${PASSOS.length}` + (resolvidos > feitos ? ` · ${resolvidos-feitos} ${plural(resolvidos-feitos,"pulado","pulados")}` : "");
+  $("passosBar").style.width = (resolvidos/PASSOS.length*100) + "%";
+  $("passosList").innerHTML = PASSOS.map(p=>{ const ok = p.feito(), pul = !ok && pulados.includes(p.k);
+    return `<div class="passo${ok?" ok":""}${pul?" pul":""}"><span class="ck" aria-hidden="true">${pul ? "–" : "✓"}</span><span class="tx"><b>${p.t}</b><small>${pul ? "Pulado" : p.d}</small></span>
+      <span class="pacoes">${pul ? `<button type="button" class="pl" data-despular="${p.k}">Desfazer</button>`
+        : `<button type="button" class="pl" data-pular="${p.k}" aria-label="Pular: ${p.t}">Pular</button><button type="button" data-passo="${p.k}" aria-label="${p.t}">Fazer</button>`}</span></div>`; }).join("");
 }

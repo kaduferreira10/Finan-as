@@ -221,7 +221,10 @@ $("nomeForm").addEventListener("submit", async e=>{
 })();
 
 $("welcomeOk").onclick = ()=>{ try{ localStorage.setItem(welcomeKey(), "1"); }catch(e){} $("welcome").style.display = "none"; };
-$("passosList").addEventListener("click", e=>{ const b = e.target.closest("[data-passo]"); if(!b) return; const p = PASSOS.find(x=>x.k===b.dataset.passo); if(p) p.ir(); });
+$("passosList").addEventListener("click", e=>{
+  const pu = e.target.closest("[data-pular]"); if(pu){ marcarPasso(pu.dataset.pular, true); return; }
+  const dp = e.target.closest("[data-despular]"); if(dp){ marcarPasso(dp.dataset.despular, false); return; }
+  const b = e.target.closest("[data-passo]"); if(!b) return; const p = PASSOS.find(x=>x.k===b.dataset.passo); if(p) p.ir(); });
 
 // links de assinatura e suporte
 if(LINK_ASSINATURA){ $("gateBuy").href = LINK_ASSINATURA; $("trialBuy").href = LINK_ASSINATURA; }

@@ -34,3 +34,21 @@ test("primeiros passos se marcam sozinhos e levam às telas", async () => {
   await page.click("#welcomeOk"); assert.equal(await page.isVisible("#welcome"), false);
   assert.deepEqual(erros, []); await fechar();
 });
+
+test("pular um passo guarda na conta; desfazer volta", async () => {
+  const {page, erros, fechar} = await abrir(dadosExemplo());
+  await page.click('[data-pular="cartao"]'); await page.waitForTimeout(200);
+  assert.match(await texto(page, "#passosCont"), /3 de 7 · 1 pulado/);
+  assert.match(await texto(page, '#passosList .passo.pul'), /Cadastre seu cartão de crédito\s*Pulado/);
+  assert.ok((await ops(page)).some(o => o[0] === "updateUser" && JSON.stringify(o[1].data.passos_pulados) === '["cartao"]'));
+  await page.click('[data-despular="cartao"]'); await page.waitForTimeout(200);
+  assert.equal(await texto(page, "#passosCont"), "3 de 7");
+  assert.deepEqual(erros, []); await fechar();
+});
+
+test("com tudo feito ou pulado, a lista some sozinha", async () => {
+  const d = dadosExemplo(); d.user.user_metadata.passos_pulados = ["fixo", "orc", "cartao", "extrato"];
+  const {page, fechar} = await abrir(d);
+  assert.equal(await page.isVisible("#welcome"), false);
+  await fechar();
+});
