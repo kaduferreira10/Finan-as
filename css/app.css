@@ -277,6 +277,19 @@ tr.clk{cursor:pointer}
 a.btn{display:block;text-align:center;text-decoration:none}
 .linkbtn{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:6px 0;margin-top:10px;display:block;width:100%;text-align:center}
 .okmsg{color:var(--in);font-size:13px;margin-top:8px}
+.passoscont{font-size:12px;color:var(--muted);font-weight:600}
+.passosbar{margin:0 0 10px}
+.passos{display:grid;gap:0;margin-bottom:12px}
+.passo{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.passo:first-child{border-top:0}
+.passo .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:transparent}
+.passo.ok .ck{background:var(--in);border-color:var(--in);color:#fff}
+.passo .tx{font-size:14px;line-height:1.35}
+.passo .tx small{display:block;font-size:12px;color:var(--muted)}
+.passo.ok .tx{color:var(--muted)}
+.passo.ok .tx b{text-decoration:line-through}
+.passo button{border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.passo.ok button{display:none}
 .welcome ol{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.55}
 .welcome ol li{margin-bottom:6px}
 .welcome p{font-size:13px;color:var(--muted);margin:0 0 12px}
@@ -299,6 +312,9 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .signupcta{text-align:center;font-size:13px;color:var(--muted);margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .linkbtn.inline{display:inline;width:auto;margin:0;padding:0;color:var(--ink);font-weight:600;font-size:13px}
 .trialbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 12px;font-size:13px}
+.demobtn{width:100%;margin-top:12px}
+.demobar{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.demobar button{flex:none;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:600;border-radius:999px;padding:5px 12px;cursor:pointer}
 .trialbar.fim{border-color:var(--n2)}
 .trialbar a{flex:none;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600;border-radius:999px;padding:6px 14px;font-size:13px}
 .nomeRow{display:flex;gap:10px}.nomeRow .field{flex:1;min-width:0}

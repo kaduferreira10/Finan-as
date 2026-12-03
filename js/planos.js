@@ -113,6 +113,7 @@ function renderPlanos(){
     : `<div class="empty">${!planosLoaded && me ? "Carregando…" : "Nenhum plano ainda. Toque em “+ Plano” e diga o que você quer realizar: uma viagem, uma reserva, uma compra…"}</div>`;
   $("pDoneBox").style.display = feitos.length ? "" : "none";
   $("pDoneList").innerHTML = feitos.map(realizadoHTML).join("");
+  renderWelcome();
 }
 
 function setPTipo(k){ pTipo = k; document.querySelectorAll("#pTipos button").forEach(b=>b.classList.toggle("on", b.dataset.k===k)); }

@@ -62,6 +62,7 @@ function renderFixos(){
         <div class="m"><span>todo dia ${r.dia}</span><span>·</span><span>${esc(r.categoria)}</span>${r.ativo?"":`<span class="tag">Pausado</span>`}</div></div>
       <div class="amt ${out?"neg":"pos"}">${out?"−":"+"} ${brl(r.valor)}</div></div>`; }).join("")
     : `<div class="empty">Nenhum lançamento fixo ainda. Toque em “+ Fixo” para criar o primeiro (por exemplo, o seu salário).</div>`;
+  renderWelcome();
 }
 function abrirFixo(r){
   fxEditing = r;
@@ -225,9 +226,29 @@ function render(){
   renderInicio();
 }
 
-function welcomeKey(){ return me ? "boasvindas-"+me.id : null; }
+function welcomeKey(){ return me ? "passos-"+me.id : null; }
+// primeiros passos: cada um se marca sozinho quando a pessoa usa a função
+const PASSOS = [
+  {k:"ganho", t:"Lance seu salário ou um ganho", d:"Toque em + Lançamento e escolha Entrada.", feito:()=>items.some(ehGanho), ir:()=>{ openForm(); setTipo("entrada"); }},
+  {k:"gasto", t:"Lance um gasto e diga se foi necessário", d:"Muito, pouco ou não necessário: é o que mostra onde cortar.", feito:()=>items.some(i=>i.tipo==="saida"), ir:()=>openForm()},
+  {k:"fixo", t:"Marque o que se repete todo mês", d:"Salário, aluguel, assinaturas entram sozinhos.", feito:()=>recs.length>0, ir:()=>showView("fix")},
+  {k:"orc", t:"Defina um orçamento", d:"Ex.: Mercado até R$ 800 por mês.", feito:()=>Object.keys(orcs).length>0, ir:()=>{ showView("cat"); setTimeout(()=>$("orcPanel").scrollIntoView({behavior:"smooth"}), 50); }},
+  {k:"cartao", t:"Cadastre seu cartão de crédito", d:"Acompanhe a fatura e as compras parceladas.", feito:()=>cartoes.length>0, ir:()=>{ showView("con"); abrirCartao(null); }},
+  {k:"plano", t:"Crie um plano", d:"Uma viagem, uma reserva, uma compra…", feito:()=>planos.length>0, ir:()=>{ showView("pla"); openPlano(); }},
+  {k:"extrato", t:"Importe o extrato do banco", d:"Opcional: traz vários lançamentos de uma vez.", feito:()=>items.some(i=>i.obs==="Importado do extrato"), ir:()=>abrirImport()}
+];
 function renderWelcome(){
   let dismissed = false;
   try{ dismissed = !!(welcomeKey() && localStorage.getItem(welcomeKey())); }catch(e){}
-  $("welcome").style.display = (me && loaded && !items.length && !dismissed) ? "" : "none";
+  if(!me || !loaded || dismissed){ $("welcome").style.display = "none"; return; }
+  const feitos = PASSOS.filter(p=>p.feito()).length;
+  const mostrar = feitos < PASSOS.length;
+  $("welcome").style.display = mostrar ? "" : "none";
+  if(!mostrar) return;
+  $("welcomeTit").textContent = items.length ? "Aproveite tudo o que o Salduu+ faz" : "Boas-vindas! Primeiros passos";
+  $("passosCont").textContent = `${feitos} de ${PASSOS.length}`;
+  $("passosBar").style.width = (feitos/PASSOS.length*100) + "%";
+  $("passosList").innerHTML = PASSOS.map(p=>{ const ok = p.feito();
+    return `<div class="passo${ok?" ok":""}"><span class="ck" aria-hidden="true">✓</span><span class="tx"><b>${p.t}</b><small>${p.d}</small></span>
+      <button type="button" data-passo="${p.k}" aria-label="${p.t}">Fazer</button></div>`; }).join("");
 }

@@ -121,6 +121,7 @@ $("loginForm").addEventListener("submit", async e=>{
   if(error) $("lErr").textContent = /invalid/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar. Tente de novo.";
 });
 async function doLogout(){
+  if(modoDemo){ sairDemo(); return; }
   const btn = $("logout"); btn.disabled = true;
   try{ await sb.auth.signOut({scope:"local"}); }catch(e){}
   try{ Object.keys(localStorage).filter(k=>k.startsWith("sb-")).forEach(k=>localStorage.removeItem(k)); }catch(e){}
@@ -129,6 +130,8 @@ async function doLogout(){
   onSession(null);
 }
 $("logout").onclick = doLogout;
+$("demoBtn").onclick = entrarDemo;
+$("demoSair").onclick = sairDemo;
 $("gateOut").onclick = doLogout;
 
 $("forgot").onclick = async ()=>{
@@ -218,6 +221,7 @@ $("nomeForm").addEventListener("submit", async e=>{
 })();
 
 $("welcomeOk").onclick = ()=>{ try{ localStorage.setItem(welcomeKey(), "1"); }catch(e){} $("welcome").style.display = "none"; };
+$("passosList").addEventListener("click", e=>{ const b = e.target.closest("[data-passo]"); if(!b) return; const p = PASSOS.find(x=>x.k===b.dataset.passo); if(p) p.ir(); });
 
 // links de assinatura e suporte
 if(LINK_ASSINATURA){ $("gateBuy").href = LINK_ASSINATURA; $("trialBuy").href = LINK_ASSINATURA; }

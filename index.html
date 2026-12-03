@@ -40,6 +40,7 @@
     <div class="actions"><button type="submit" class="btn primary" id="lBtn">Entrar</button></div>
     <button type="button" class="linkbtn" id="forgot">Esqueci minha senha</button>
     <div class="signupcta" id="toSignup" style="display:none">Ainda não tem conta? <button type="button" class="linkbtn inline" id="toSignupBtn">Teste grátis por <span class="diasTeste">7</span> dias</button></div>
+    <button type="button" class="btn ghost demobtn" id="demoBtn">👀 Ver demonstração (sem cadastro)</button>
     <p class="legal">Ao entrar, você concorda com os <a class="lnkTermos" target="_blank" rel="noopener">Termos de Uso</a> e a <a class="lnkPriv" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
   </form>
 </div>
@@ -102,6 +103,7 @@
 </div>
 
 <div class="wrap">
+  <div class="trialbar demobar" id="demoBar" style="display:none"><span>👀 <b>Demonstração</b> com dados de exemplo. Pode mexer à vontade: nada é salvo.</span><button type="button" id="demoSair">Sair</button></div>
   <div class="trialbar" id="trialBar" style="display:none"><span id="trialTxt"></span><a id="trialBuy" target="_blank" rel="noopener">Assinar</a></div>
   <div class="hello" id="hello" style="display:none"><span id="helloTxt"></span><button type="button" id="helloEdit" aria-label="Alterar meu nome" title="Alterar meu nome">✎</button>
     <div class="menuwrap">
@@ -171,15 +173,12 @@
   </header>
 
   <section class="panel welcome" id="welcome" style="display:none">
-    <h2>Boas-vindas! Comece em 3 passos</h2>
-    <ol>
-      <li>Toque em <b>+ Lançamento</b> e registre seu salário ou o primeiro ganho do mês.</li>
-      <li>Lance cada gasto e marque se ele foi <b>muito, pouco ou não necessário</b>.</li>
-      <li>No fim do mês, abra <b>Relatórios</b> e veja quanto foi para gasto não necessário.</li>
-    </ol>
+    <div class="chead"><h2 id="welcomeTit">Primeiros passos</h2><span class="passoscont" id="passosCont"></span></div>
+    <div class="ptrack passosbar"><div id="passosBar"></div></div>
+    <div class="passos" id="passosList"></div>
     <p class="legal" style="text-align:left">Leia os <a class="lnkTermos" target="_blank" rel="noopener">Termos de Uso</a> e a <a class="lnkPriv" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
     <p id="welcomeHelp">Ficou com dúvida? <a id="welcomeHelpLink" target="_blank" rel="noopener">Fale com o suporte</a>.</p>
-    <button type="button" class="btn ghost" id="welcomeOk" style="width:100%">Entendi</button>
+    <button type="button" class="btn ghost" id="welcomeOk" style="width:100%">Ocultar primeiros passos</button>
   </section>
 
 
@@ -746,6 +745,7 @@
 <script src="js/planos.js"></script>
 <script src="js/diagnostico.js"></script>
 <script src="js/retrospectiva.js"></script>
+<script src="js/demo.js"></script>
 <script src="js/sessao.js"></script>
 </body>
 </html>
