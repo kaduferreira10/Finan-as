@@ -125,6 +125,11 @@ section.panel h2{font-size:14px;margin:0 0 12px;font-weight:600}
 .fxresumo .v{font-weight:700;font-size:15px;margin-top:2px}
 .item.pausado{opacity:.55}
 .linkcat{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:6px 0 0}
+#catList .r[data-cat]{cursor:pointer;border-radius:8px;margin:-4px;padding:4px}
+#catList .r[data-cat]:hover{background:var(--bg)}
+#catList .r.sel{background:var(--bg);outline:1px solid var(--line)}
+.catfiltro{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.catfiltro button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .lnk{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:2px 0}
 .orcres{font-size:13px;border-radius:10px;padding:9px 11px;margin-bottom:12px;background:var(--bg)}
 .orcdica{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.45}
@@ -198,6 +203,8 @@ textarea{resize:vertical;min-height:60px}
 .confirm .actions{margin-top:10px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
+.toast.acao.show{pointer-events:auto;display:flex;align-items:center;gap:12px}
+.toast button{border:0;background:transparent;color:var(--bg);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px}
 .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
 .tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:9px;border-radius:9px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 .tabs button.on{background:var(--accent);color:var(--accent-ink)}

@@ -40,7 +40,7 @@ const LIST_LIMIT = 15; // quantos lançamentos aparecem antes do "Ver todos"
 let showAll = false;
 let orcs = {};          // {categoria: limite mensal}
 const ORC_PERTO = 0.8;  // a partir de 80% do limite, fica amarelo
-let busca = "", buscaEscopo = "mes";
+let busca = "", buscaEscopo = "mes", filtroCat = null;
 // entrada de empréstimo/financiamento: é dinheiro emprestado, não ganho (fica fora de relatórios e da saúde financeira)
 const ehEmprestimo = i => i.tipo==="entrada" && /emprest|financiament/.test(semAcento(i.categoria));
 const ehGanho = i => i.tipo==="entrada" && !ehEmprestimo(i);

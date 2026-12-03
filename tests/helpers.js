@@ -24,7 +24,7 @@ async function abrir(seed = {}, hoje = [2026, 10, 26, 10], opcoes = {}){
     const D = Date, fixo = new D(hoje[0], hoje[1], hoje[2], hoje[3] || 10, 0, 0).getTime();
     window.Date = class extends D { constructor(...a){ super(...(a.length ? a : [fixo])); } static now(){ return fixo; } };
   }, [seed, hoje, opcoes.localStorage || {}]);
-  await page.goto("file://" + path.join(RAIZ, opcoes.arquivo || "index.html") + (opcoes.hash || ""));
+  await page.goto("file://" + path.join(RAIZ, opcoes.arquivo || "index.html") + (opcoes.query || "") + (opcoes.hash || ""));
   await page.waitForTimeout(opcoes.espera || 700);
   return {page, erros, fechar: () => ctx.close()};
 }

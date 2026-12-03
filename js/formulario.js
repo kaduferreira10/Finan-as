@@ -151,15 +151,32 @@ async function save(e){
   }finally{ $("saveBtn").disabled = false; }
 }
 
+// lançamento → linha do banco (para recriar igual ao desfazer)
+const linhaDe = i => ({id:i.id, tipo:i.tipo, valor:i.valor, data:i.data, descricao:i.descricao||null, categoria:i.categoria, necessidade:i.necessidade||null,
+  obs:i.obs||null, recorrente_id:i.recorrenteId, recorrente_mes:i.recorrenteMes, cartao_id:i.cartaoId, parcela:i.parcela, parcelas:i.parcelas, grupo:i.grupo});
+async function desfazerExclusao(item){
+  try{
+    const {data, error} = await sb.from("lancamentos").insert(linhaDe(item)).select().single();
+    if(error) throw error;
+    items.push(norm(data));
+    if(item.recorrenteId && item.recorrenteMes){ const r = recs.find(x=>x.id===item.recorrenteId);
+      if(r && r.pulados.includes(item.recorrenteMes)){ const pul = r.pulados.filter(m=>m!==item.recorrenteMes);
+        const {error:e2} = await sb.from("recorrentes").update({pulados:pul}).eq("id", r.id); if(!e2) r.pulados = pul; } }
+    render(); renderCartoes(); toast("Lançamento recuperado");
+  }catch(err){ toast("Não foi possível recuperar. Lance de novo, se precisar."); }
+}
 async function del(){
   if(!editing) return;
   const id = editing.id;
+  // ligado a uma conta paga ou a um plano concluído: recriar não refaz o vínculo, então não oferece desfazer
+  const ligado = contas.some(c=>c.lancamentoId===id) || planos.some(p=>p.lancamentoId===id);
   try{
     const {error} = await sb.from("lancamentos").delete().eq("id", id);
     if(error) throw error;
     const apagado = editing;
     items = items.filter(i=>i.id!==id);
-    closeForm(); render(); toast(apagado.recorrenteId ? "Lançamento excluído só deste mês" : "Lançamento excluído");
+    closeForm(); render(); renderCartoes();
+    toast(apagado.recorrenteId ? "Lançamento excluído só deste mês" : "Lançamento excluído", ligado ? null : {rotulo:"Desfazer", fn:()=>desfazerExclusao(apagado)});
     unlinkLanc(id);
     if(apagado.recorrenteId && apagado.recorrenteMes) pularMesFixo(apagado.recorrenteId, apagado.recorrenteMes);
   }catch(err){ $("err").textContent="Não foi possível excluir. Tente de novo."; }
@@ -187,6 +204,13 @@ $("busca").addEventListener("input", ()=>{
   clearTimeout(buscaTimer); buscaTimer = setTimeout(()=>{ busca = $("busca").value; showAll = !!busca.trim(); render(); }, 150);
 });
 $("busca").addEventListener("keydown", e=>{ if(e.key==="Enter") e.target.blur(); });
+function escolherCategoria(c){
+  filtroCat = filtroCat===c ? null : c; showAll = !!filtroCat; render();
+  if(filtroCat) $("catFiltro").scrollIntoView({behavior:"smooth", block:"start"});
+}
+$("catList").addEventListener("click", e=>{ const r = e.target.closest("[data-cat]"); if(r) escolherCategoria(r.dataset.cat); });
+$("catList").addEventListener("keydown", e=>{ const r = e.target.closest("[data-cat]"); if(r && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); escolherCategoria(r.dataset.cat); } });
+$("catFiltro").addEventListener("click", e=>{ if(e.target.id==="catFiltroX"){ filtroCat = null; showAll = false; render(); } });
 $("buscaEsc").addEventListener("click", e=>{ const b = e.target.closest("[data-e]"); if(!b) return;
   buscaEscopo = b.dataset.e; document.querySelectorAll("#buscaEsc .chip").forEach(c=>c.classList.toggle("on", c===b)); render(); });
 $("buscaLimpar").onclick = ()=>{ $("busca").value = ""; busca = ""; showAll = false; $("buscaLimpar").style.display = "none"; render(); $("busca").focus(); };

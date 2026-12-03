@@ -149,11 +149,11 @@ function render(){
   const est = situacaoOrc(byCat), temOrc = Object.keys(orcs).length>0;
   $("catList").innerHTML = cats.length ? cats.map(([c,v])=>{
     const lim = orcs[c];
-    if(!lim) return `<div class="r"><div class="top"><span>${esc(c)}</span><b>${brl(v)}</b></div>
+    if(!lim) return `<div class="r${filtroCat===c?" sel":""}" data-cat="${esc(c)}" role="button" tabindex="0" aria-label="Ver lançamentos de ${esc(c)}"><div class="top"><span>${esc(c)}</span><b>${brl(v)}</b></div>
       <div class="track${temOrc?" neutro":""}"><div style="width:${v/max*100}%"></div></div></div>`;
     const r = v/lim, cls = r>1 ? "passou" : r>=ORC_PERTO ? "perto" : "";
     const st = r>1 ? `Passou ${brl(v-lim)} do limite` : `${Math.round(r*100)}% do limite · restam ${brl(lim-v)}`;
-    return `<div class="r"><div class="top"><span>${esc(c)}</span><b>${brl(v)} <small>de ${brl(lim)}</small></b></div>
+    return `<div class="r${filtroCat===c?" sel":""}" data-cat="${esc(c)}" role="button" tabindex="0" aria-label="Ver lançamentos de ${esc(c)}"><div class="top"><span>${esc(c)}</span><b>${brl(v)} <small>de ${brl(lim)}</small></b></div>
       <div class="track orc ${cls}"><div style="width:${Math.min(100, r*100)}%"></div></div><div class="st ${cls}">${st}</div></div>`;
   }).join("") : `<div class="empty">Nenhuma saída neste mês.</div>`;
   const ores = $("orcRes");
@@ -198,6 +198,12 @@ function render(){
         <div class="bs">Em ${ano}: ${sA ? `<b>${brl(sA)}</b> em ${qtd(noAno,"saida")} ${plural(qtd(noAno,"saida"),"saída","saídas")}${mesesComGasto>1 ? ` · média de <b>${brl(sA/mesesComGasto)}</b> por mês com gasto` : ""}${eA ? ` · entradas <b>${brl(eA)}</b>` : ""}` : `<b>${brl(eA)}</b> em ${qtd(noAno,"entrada")} ${plural(qtd(noAno,"entrada"),"entrada","entradas")}`}</div>`;
     }
   } else $("buscaRes").style.display = "none";
+  if(filtroCat && !(termo && buscaEscopo==="tudo")){
+    l = l.filter(i=>i.categoria===filtroCat);
+    const tot = l.reduce((t,i)=>t+(i.tipo==="saida"?i.valor:0),0);
+    $("catFiltro").style.display = "";
+    $("catFiltro").innerHTML = `<span>Mostrando só <b>${esc(filtroCat)}</b> · ${l.length} ${plural(l.length,"lançamento","lançamentos")}${tot ? ` · ${brl(tot)}` : ""}</span><button type="button" id="catFiltroX">Ver todos</button>`;
+  } else $("catFiltro").style.display = "none";
   if(filter==="entrada"||filter==="saida") l = l.filter(i=>i.tipo===filter);
   if(filter==="nao"||filter==="pouco") l = l.filter(i=>i.tipo==="saida" && i.necessidade===filter);
   l.sort((a,b)=> (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));

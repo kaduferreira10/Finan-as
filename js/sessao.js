@@ -21,6 +21,18 @@ async function loadAll(){
   loadOrcs();
   loadContas();
   loadPlanos();
+  executarAtalho();
+}
+// atalhos do ícone do app (manifest.json → shortcuts): ?acao=lancar | contas | importar
+let atalhoFeito = false;
+function executarAtalho(){
+  if(atalhoFeito) return; atalhoFeito = true;
+  const acao = new URLSearchParams(location.search).get("acao");
+  if(!acao) return;
+  try{ history.replaceState(null, "", location.pathname + location.hash); }catch(e){}
+  if(acao==="lancar") openForm();
+  else if(acao==="contas") showView("con");
+  else if(acao==="importar") abrirImport();
 }
 let lastUser = undefined;
 function showLogin(on){ $("login").classList.toggle("open", on); }

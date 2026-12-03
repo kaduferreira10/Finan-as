@@ -224,4 +224,11 @@ async function exportarPlanilha(ano){
 
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
+// toast(msg) ou toast(msg, {rotulo, fn}) — com ação, fica 6 s e o botão pode ser tocado
+function toast(msg, acao){
+  const t = $("toast"); t.replaceChildren(document.createTextNode(msg));
+  t.classList.toggle("acao", !!acao);
+  if(acao){ const b = document.createElement("button"); b.type = "button"; b.textContent = acao.rotulo;
+    b.onclick = ()=>{ t.classList.remove("show"); clearTimeout(t._t); acao.fn(); }; t.appendChild(b); }
+  t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove("show"), acao ? 6000 : 2200);
+}

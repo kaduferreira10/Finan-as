@@ -12,3 +12,8 @@ test("index.html, arquivos e service worker estão de acordo", () => {
   const sw = fs.readFileSync(path.join(raiz, "sw.js"), "utf8");
   locais.forEach(f => assert.ok(sw.includes('"./' + f + '"'), "falta no sw.js: " + f));
 });
+
+test("manifest tem os atalhos do ícone", () => {
+  const m = JSON.parse(fs.readFileSync(path.join(raiz, "manifest.json"), "utf8"));
+  assert.deepEqual(m.shortcuts.map(s => s.url), ["./?acao=lancar", "./?acao=contas", "./?acao=importar"]);
+});
