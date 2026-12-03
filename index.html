@@ -757,7 +757,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
     <div class="card"><div class="lbl">Contas do mês</div><div class="val neg" id="cTotal">R$ 0,00</div><div class="sub" id="cTotalSub"></div></div>
   </div>
   <section class="panel">
-    <h2>Para onde vai o salário</h2>
+    <h2>Para onde vai o dinheiro do mês</h2>
     <div class="bar" id="cBar"></div>
     <div class="legend" id="cLegend"></div>
   </section>
@@ -2345,6 +2345,13 @@ function newId(){
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16);});
 }
 function rendaPrev(mk){ return prevs[mk] ?? prevs.padrao ?? null; }
+// dinheiro do mês = tudo o que já entrou + a parte do salário previsto que ainda não entrou
+function rendaDoMes(mk){
+  const prev = rendaPrev(mk), ent = items.filter(i=>i.tipo==="entrada" && (i.data||"").startsWith(mk));
+  const entrou = ent.reduce((s,i)=>s+i.valor,0), sal = ent.filter(i=>i.categoria==="Salário").reduce((s,i)=>s+i.valor,0);
+  const aReceber = prev!=null ? Math.max(0, Math.round((prev - sal)*100)/100) : 0;
+  return {renda: entrou + aReceber, entrou, prev, aReceber};
+}
 function parcelaTxt(c){ return c.parcelas ? `${c.parcela}/${c.parcelas}` : (c.grupo ? "Todo mês" : ""); }
 function contaLancDesc(c){
   let s = c.descricao + (c.parcelas ? ` (${c.parcela}/${c.parcelas})` : "") + (c.para ? ` — ${c.para}` : "");
@@ -2382,9 +2389,7 @@ function renderContas(){
   const pago = m.filter(c=>c.paga).reduce((s,c)=>s+c.valor,0);
   const falta = total - pago;
   const pend = m.filter(c=>!c.paga).length;
-  const rp = rendaPrev(mk);
-  const entrou = items.filter(i=>i.tipo==="entrada" && (i.data||"").startsWith(mk)).reduce((s,i)=>s+i.valor,0);
-  const renda = rp ?? entrou;
+  const {renda, entrou, prev:rp, aReceber} = rendaDoMes(mk);
 
   $("cRenda").textContent = rp!=null ? brl(rp) : (entrou ? brl(entrou) : "Definir");
   $("cRendaSub").textContent = rp!=null ? (entrou ? `Já entrou ${brl(entrou)}` : "Toque para alterar")
@@ -2397,7 +2402,8 @@ function renderContas(){
   $("cSobra").textContent = renda ? brl(sobra) : "—";
   $("cSobra").className = "val " + (!renda ? "" : sobra>=0 ? "pos" : "neg");
   $("cSobraSub").textContent = !renda ? "Informe o salário previsto"
-    : (sobra>=0 ? `${Math.round((total+outras)/renda*100)}% do salário já tem destino` : "Contas e gastos passam do salário previsto")
+    : (sobra>=0 ? `${Math.round((total+outras)/renda*100)}% do dinheiro do mês já tem destino` : "Contas e gastos passam do dinheiro do mês")
+      + (aReceber>0 ? ` · conta com ${brl(aReceber)} de salário ainda a receber` : "")
       + (outras ? ` · inclui ${brl(outras)} de outras saídas` : "");
 
   const base = Math.max(renda, total+outras) || 1;
@@ -3094,9 +3100,7 @@ function planoFrase(pl, c){
 // quanto sobra no mês atual depois das contas (usa o salário previsto da aba Contas)
 function sobraMesAtual(){
   const d = new Date(); const mk = d.getFullYear()+"-"+pad(d.getMonth()+1);
-  const rp = rendaPrev(mk);
-  const entrou = items.filter(i=>i.tipo==="entrada" && (i.data||"").startsWith(mk)).reduce((s,i)=>s+i.valor,0);
-  const renda = rp ?? entrou;
+  const {renda} = rendaDoMes(mk);
   if(!renda) return null;
   return renda - contasDoMes(mk).reduce((s,c)=>s+c.valor,0) - outrasSaidasDoMes(mk);
 }
