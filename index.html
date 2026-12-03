@@ -106,11 +106,30 @@ section.panel h2{font-size:14px;margin:0 0 12px;font-weight:600}
 .cat .r .st{font-size:11px;margin-top:3px;color:var(--muted)}
 .cat .r .st.perto{color:var(--n2)} .cat .r .st.passou{color:var(--out)}
 .tag.fixo{color:var(--muted)}
+.tag.cartao{color:var(--muted)}
+.crd{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:12px;padding:12px;margin-top:8px;cursor:pointer}
+.crd:first-child{margin-top:0}
+.crd .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.crd .nm{font-weight:600}
+.crd .vl{font-weight:700;white-space:nowrap}
+.crd .ln{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+.crd .mt{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:8px}
+.crd .mt i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.pill.paga{color:var(--in)} .pill.aberta{color:var(--muted)} .pill.fechada{color:var(--n2)} .pill.atrasada{color:var(--out)}
+.fthead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fthead h3{margin-bottom:8px}
+.ftnav{justify-content:center;margin:0 auto 12px;width:max-content}
+.ftnav span{min-width:150px;text-align:center}
+.fttot{text-align:center;margin-bottom:12px}
+.fttot .v{font-size:28px;font-weight:700}
+.fttot .s{font-size:13px;color:var(--muted);margin-top:2px}
 .fxresumo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .fxresumo div{background:var(--bg);border-radius:10px;padding:9px 10px}
 .fxresumo .l{font-size:11px;color:var(--muted)}
 .fxresumo .v{font-weight:700;font-size:15px;margin-top:2px}
 .item.pausado{opacity:.55}
+.linkcat{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:6px 0 0}
 .lnk{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:2px 0}
 .orcres{font-size:13px;border-radius:10px;padding:9px 11px;margin-bottom:12px;background:var(--bg)}
 .orcdica{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.45}
@@ -740,6 +759,10 @@ a.btn{display:block;text-align:center;text-decoration:none}
     <h2>Contas em outros meses</h2>
     <div class="list" id="cOutros"></div>
   </section>
+  <section class="panel" id="cardBox">
+    <div class="chead"><h2>Cartões de crédito</h2><button type="button" class="lnk" id="cardAdd">+ Cartão</button></div>
+    <div id="cardList"></div>
+  </section>
   </div>
 
   <div class="view" id="v-pla">
@@ -820,6 +843,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
         <button type="button" data-n="nao">Não necessário</button>
       </div>
     </div>
+    <div class="field" id="pgField"><label for="pgForma">Como pagou?</label><select id="pgForma"></select></div>
+    <div class="field" id="parcField" style="display:none"><label for="parcN">Parcelas</label><select id="parcN"></select><div class="hint" id="parcHint"></div></div>
     <div class="field"><label for="obs">Observação (opcional)</label><textarea id="obs" maxlength="400"></textarea></div>
     <label class="chk" id="repBox"><input type="checkbox" id="repetir"> <span>🔁 Repetir todo mês (lançamento fixo)</span></label>
     <div class="hint" id="repHint" style="display:none"></div>
@@ -944,6 +969,46 @@ a.btn{display:block;text-align:center;text-decoration:none}
       </div>
     </div>
   </form>
+</div>
+
+<div class="overlay" id="crOverlay">
+  <form class="sheet" id="crForm" autocomplete="off">
+    <h3 id="crTitle">Novo cartão</h3>
+    <div class="field"><label for="crNome">Nome do cartão</label><input id="crNome" placeholder="Ex.: Nubank, Itaú Click" maxlength="40" required></div>
+    <div class="two">
+      <div class="field"><label for="crFech">Fecha todo dia</label><input id="crFech" type="number" min="1" max="31" inputmode="numeric" required></div>
+      <div class="field"><label for="crVenc">Vence todo dia</label><input id="crVenc" type="number" min="1" max="31" inputmode="numeric" required></div>
+    </div>
+    <div class="field"><label for="crLim">Limite (R$, opcional)</label><input id="crLim" inputmode="decimal" placeholder="0,00"></div>
+    <div class="hint">Compras feitas até o dia do fechamento entram na fatura do mês; depois disso, vão para a próxima.</div>
+    <div class="err" id="crErr"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="crDel" style="display:none">Excluir</button>
+      <button type="button" class="btn ghost" id="crCancel">Cancelar</button>
+      <button type="submit" class="btn primary" id="crSave">Salvar</button>
+    </div>
+    <div class="confirm" id="crConfirm">
+      Excluir este cartão? As compras feitas nele continuam nas saídas, só deixam de aparecer na fatura.
+      <div class="actions">
+        <button type="button" class="btn ghost" id="crConfNo">Manter</button>
+        <button type="button" class="btn primary" id="crConfYes" style="background:var(--out);color:#fff">Excluir</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="ftOverlay">
+  <div class="sheet">
+    <div class="fthead"><h3 id="ftTitle">Fatura</h3><button type="button" class="lnk" id="ftEdit">Editar cartão</button></div>
+    <div class="month ftnav"><button type="button" id="ftPrev" aria-label="Fatura anterior">‹</button><span id="ftMes"></span><button type="button" id="ftNext" aria-label="Próxima fatura">›</button></div>
+    <div class="fttot"><div class="v" id="ftTotal">R$ 0,00</div><div class="s" id="ftSub"></div></div>
+    <div class="list" id="ftList"></div>
+    <div class="hint" style="margin-top:10px">As compras já contam nas saídas no dia em que foram feitas. Marcar a fatura como paga é só para o seu controle.</div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="ftClose">Fechar</button>
+      <button type="button" class="btn pay" id="ftPagar">Marcar como paga</button>
+    </div>
+  </div>
 </div>
 
 <div class="overlay" id="fxOverlay">
@@ -1171,6 +1236,146 @@ async function loadOrcs(){
   orcs = {}; data.forEach(r=>orcs[r.categoria] = Number(r.limite));
   render(); renderOrcMgr();
 }
+// ----- cartões de crédito -----
+let cartoes = [], fatPagas = new Set(), crEditing = null, ftCard = null, ftMesMk = null;
+function normCartao(r){ return {id:r.id, nome:r.nome, fechamento:+r.fechamento, vencimento:+r.vencimento, limite:r.limite!=null?Number(r.limite):null}; }
+const cartaoDe = id => cartoes.find(c=>c.id===id);
+// mês (AAAA-MM) do vencimento da fatura em que a compra cai
+function faturaMes(cd, dataISO){
+  const [y,m,d] = dataISO.split("-").map(Number);
+  const F = Math.min(cd.fechamento, new Date(y, m, 0).getDate());
+  let fm = d <= F ? m-1 : m;                 // mês do fechamento (0-11)
+  if(cd.vencimento <= cd.fechamento) fm += 1; // vence no mês seguinte ao fechamento
+  return monthKey(new Date(y, fm, 1));
+}
+const vencDe = (cd, mk) => `${mk}-${pad(diaNoMes(mk, cd.vencimento))}`;
+function fechDe(cd, mk){ const fmk = cd.vencimento <= cd.fechamento ? addMesMk(mk, -1) : mk; return `${fmk}-${pad(diaNoMes(fmk, cd.fechamento))}`; }
+const comprasFatura = (cd, mk) => items.filter(i=>i.cartaoId===cd.id && i.tipo==="saida" && faturaMes(cd, i.data)===mk);
+const totalFatura = (cd, mk) => comprasFatura(cd, mk).reduce((s,i)=>s+i.valor,0);
+const faturaPaga = (cd, mk) => fatPagas.has(cd.id+"|"+mk);
+function statusFatura(cd, mk){
+  if(faturaPaga(cd, mk)) return {k:"paga", n:"Paga"};
+  const hoje = todayISO();
+  if(vencDe(cd, mk) < hoje) return {k:"atrasada", n:"Atrasada"};
+  if(fechDe(cd, mk) < hoje) return {k:"fechada", n:"Fechada"};
+  return {k:"aberta", n:"Aberta"};
+}
+// faturas ainda não pagas que vencem em até 7 dias (ou já venceram), para o aviso de contas
+function faturasAVencer(){
+  const out = [], mkHoje = monthKey(new Date());
+  cartoes.forEach(cd=>[-1,0,1].forEach(k=>{ const mk = addMesMk(mkHoje, k), t = totalFatura(cd, mk);
+    if(t>0 && !faturaPaga(cd, mk) && daysUntil(vencDe(cd, mk)) <= 7) out.push({cd, mk, total:t, venc:vencDe(cd, mk)}); }));
+  return out;
+}
+async function loadCartoes(){
+  const [{data:c, error:e1}, {data:f, error:e2}] = await Promise.all([sb.from("cartoes").select("*").order("criado_em"), sb.from("faturas_pagas").select("cartao_id,mes")]);
+  if(e1) return;
+  cartoes = c.map(normCartao); fatPagas = new Set((f||[]).map(r=>r.cartao_id+"|"+r.mes));
+  renderCartoes(); render();
+}
+function renderCartoes(){
+  const box = $("cardList"); if(!box) return;
+  if(!cartoes.length){ box.innerHTML = `<div class="empty">Nenhum cartão cadastrado. Toque em “+ Cartão” para acompanhar suas faturas e compras parceladas.</div>`; return; }
+  const hoje = todayISO();
+  box.innerHTML = cartoes.map(cd=>{
+    const mk = faturaMes(cd, hoje), t = totalFatura(cd, mk), st = statusFatura(cd, mk);
+    // limite usado = tudo o que ainda não foi pago (inclui parcelas futuras)
+    const usado = items.filter(i=>i.cartaoId===cd.id && i.tipo==="saida" && !faturaPaga(cd, faturaMes(cd, i.data))).reduce((s,i)=>s+i.valor,0);
+    const nomeMes = new Date(mk+"-15T12:00").toLocaleDateString("pt-BR",{month:"long"});
+    return `<button type="button" class="crd" data-cartao="${cd.id}">
+      <div class="top"><span class="nm">💳 ${esc(cd.nome)}</span><span class="vl">${brl(t)}</span></div>
+      <div class="ln"><span>Fatura de ${nomeMes} · fecha ${dm(fechDe(cd, mk))} · vence ${dm(vencDe(cd, mk))}</span><span class="pill ${st.k}">${st.n}</span></div>
+      ${cd.limite ? `<div class="mt"><i style="width:${Math.min(100, usado/cd.limite*100)}%"></i></div><div class="ln"><span>Limite usado ${brl(usado)} de ${brl(cd.limite)}</span><span>disponível ${brl(Math.max(0, cd.limite-usado))}</span></div>` : ""}
+    </button>`;
+  }).join("");
+}
+function abrirCartao(cd){
+  crEditing = cd || null;
+  $("crTitle").textContent = cd ? "Editar cartão" : "Novo cartão";
+  $("crNome").value = cd ? cd.nome : ""; $("crFech").value = cd ? cd.fechamento : ""; $("crVenc").value = cd ? cd.vencimento : "";
+  $("crLim").value = cd && cd.limite ? vBR(cd.limite) : ""; $("crErr").textContent = "";
+  $("crDel").style.display = cd ? "" : "none"; $("crConfirm").classList.remove("open");
+  $("ftOverlay").classList.remove("open");
+  $("crOverlay").classList.add("open"); if(!cd) setTimeout(()=>$("crNome").focus(), 50);
+}
+function fecharCartao(){ $("crOverlay").classList.remove("open"); crEditing = null; }
+async function salvarCartao(e){
+  e.preventDefault();
+  const nome = $("crNome").value.trim(), fech = parseInt($("crFech").value,10), venc = parseInt($("crVenc").value,10);
+  const limTxt = $("crLim").value.trim(), lim = limTxt ? parseValor(limTxt) : null;
+  if(!nome){ $("crErr").textContent = "Dê um nome ao cartão."; return; }
+  if(!(fech>=1&&fech<=31) || !(venc>=1&&venc<=31)){ $("crErr").textContent = "Os dias de fechamento e vencimento precisam ser de 1 a 31."; return; }
+  if(limTxt && !(lim>0)){ $("crErr").textContent = "O limite precisa ser maior que zero (ou deixe em branco)."; return; }
+  const body = {nome, fechamento:fech, vencimento:venc, limite:lim};
+  $("crSave").disabled = true;
+  try{
+    const q = crEditing ? sb.from("cartoes").update(body).eq("id", crEditing.id) : sb.from("cartoes").insert(body);
+    const {data, error} = await q.select().single();
+    if(error) throw error;
+    const row = normCartao(data);
+    cartoes = crEditing ? cartoes.map(c=>c.id===row.id?row:c) : cartoes.concat(row);
+    fecharCartao(); renderCartoes(); render(); toast("Cartão salvo");
+  }catch(err){ $("crErr").textContent = "Não foi possível salvar. Tente de novo."; }
+  finally{ $("crSave").disabled = false; }
+}
+async function excluirCartao(){
+  if(!crEditing) return; const id = crEditing.id;
+  try{
+    const {error} = await sb.from("cartoes").delete().eq("id", id);
+    if(error) throw error;
+    cartoes = cartoes.filter(c=>c.id!==id); items.forEach(i=>{ if(i.cartaoId===id) i.cartaoId = null; });
+    fecharCartao(); renderCartoes(); render(); toast("Cartão excluído");
+  }catch(err){ $("crErr").textContent = "Não foi possível excluir. Tente de novo."; }
+}
+function abrirFatura(cd, mk){
+  ftCard = cd; ftMesMk = mk || faturaMes(cd, todayISO());
+  renderFatura(); $("ftOverlay").classList.add("open");
+}
+function renderFatura(){
+  const cd = ftCard, mk = ftMesMk; if(!cd) return;
+  const compras = comprasFatura(cd, mk).sort((a,b)=>b.data.localeCompare(a.data)), t = compras.reduce((s,i)=>s+i.valor,0), st = statusFatura(cd, mk);
+  $("ftTitle").textContent = "💳 " + cd.nome;
+  $("ftMes").textContent = "Fatura de " + new Date(mk+"-15T12:00").toLocaleDateString("pt-BR",{month:"long", year:"numeric"});
+  $("ftTotal").textContent = brl(t);
+  $("ftSub").innerHTML = `Fecha ${dm(fechDe(cd, mk))} · vence ${dm(vencDe(cd, mk))} · <span class="pill ${st.k}">${st.n}</span>`;
+  $("ftList").innerHTML = compras.length ? compras.map(i=>itemHTML(i, true)).join("") : `<div class="empty">Nenhuma compra nesta fatura.</div>`;
+  const paga = faturaPaga(cd, mk);
+  $("ftPagar").textContent = paga ? "Desmarcar pagamento" : "Marcar como paga";
+  $("ftPagar").className = paga ? "btn ghost" : "btn pay";
+  $("ftPagar").style.display = t>0 || paga ? "" : "none";
+}
+async function alternarFaturaPaga(){
+  const cd = ftCard, mk = ftMesMk, key = cd.id+"|"+mk, paga = fatPagas.has(key);
+  $("ftPagar").disabled = true;
+  try{
+    const {error} = paga ? await sb.from("faturas_pagas").delete().eq("cartao_id", cd.id).eq("mes", mk)
+                         : await sb.from("faturas_pagas").insert({cartao_id:cd.id, mes:mk});
+    if(error) throw error;
+    if(paga) fatPagas.delete(key); else fatPagas.add(key);
+    renderFatura(); renderCartoes(); render(); toast(paga ? "Pagamento desmarcado" : "Fatura marcada como paga ✓");
+  }catch(err){ toast("Não foi possível salvar. Tente de novo."); }
+  finally{ $("ftPagar").disabled = false; }
+}
+// formulário de lançamento: forma de pagamento e parcelas
+function preencherPagamento(item){
+  $("pgForma").innerHTML = `<option value="">À vista (dinheiro, Pix, débito)</option>` + cartoes.map(c=>`<option value="${c.id}">💳 ${esc(c.nome)}</option>`).join("");
+  $("pgForma").value = item && item.cartaoId && cartaoDe(item.cartaoId) ? item.cartaoId : "";
+  $("parcN").innerHTML = Array.from({length:24}, (_,k)=>`<option value="${k+1}">${k===0?"À vista no cartão (1x)":`${k+1}x`}</option>`).join("");
+  $("parcN").value = "1";
+  atualizarPagamento();
+}
+function atualizarPagamento(){
+  const saida = formTipo==="saida", cd = cartaoDe($("pgForma").value);
+  $("pgField").style.display = saida && cartoes.length ? "" : "none";
+  $("parcField").style.display = saida && cd && !editing ? "" : "none";
+  const n = +$("parcN").value || 1, v = parseValor($("valor").value), d = $("data").value;
+  if(cd && d){
+    const mk = faturaMes(cd, d), nome = new Date(mk+"-15T12:00").toLocaleDateString("pt-BR",{month:"long"});
+    $("parcHint").textContent = (n>1 && v>0 ? `${n}x de ${brl(Math.floor(v/n*100)/100)}. ` : "") + `Primeira parcela na fatura de ${nome} (vence ${dm(vencDe(cd, mk))}).`;
+  } else $("parcHint").textContent = "";
+  if(!editing){ const parc = cd && n>1; $("repetir").disabled = parc; if(parc) $("repetir").checked = false; atualizarRepHint(); }
+}
+
 // ----- lançamentos fixos -----
 let recs = [], abrirComoFixo = false, fxEditing = null;
 function normRec(r){ return {id:r.id, tipo:r.tipo, valor:Number(r.valor), descricao:r.descricao||"", categoria:r.categoria, necessidade:r.necessidade,
@@ -1279,7 +1484,8 @@ function itemHTML(i, comAno){
   const out = i.tipo==="saida";
   const [y,mo,d0] = (i.data||"").split("-"), d = comAno ? `${d0}/${mo}/${String(y).slice(2)}` : d0;
   const nd = NEED[i.necessidade] || NEED.muito;
-  const need = (out ? `<span class="tag" style="color:${nd.color}">${nd.label}</span>` : "") + (i.recorrenteId ? `<span class="tag fixo">🔁 Fixo</span>` : "");
+  const need = (out ? `<span class="tag" style="color:${nd.color}">${nd.label}</span>` : "") + (i.recorrenteId ? `<span class="tag fixo">🔁 Fixo</span>` : "")
+    + (i.cartaoId && cartaoDe(i.cartaoId) ? `<span class="tag cartao">💳 ${esc(cartaoDe(i.cartaoId).nome)}${i.parcelas>1 ? ` ${i.parcela}/${i.parcelas}` : ""}</span>` : "");
   return `<div class="item" data-id="${esc(i.id)}">
       <div class="ico ${out?"out":"in"}">${out?"−":"+"}</div>
       <div class="main"><div class="d">${esc(i.descricao || i.categoria)}</div>
@@ -1678,6 +1884,7 @@ function setTipo(t, selected){
   fillCats(t, selected || (catsFor(t).includes(prev) ? prev : null));
   $("needField").style.display = t==="saida"?"":"none";
   $("catLabel").textContent = t==="saida"?"Categoria do gasto":"Tipo de ganho";
+  if($("pgForma").options.length) atualizarPagamento();
 }
 function setNeed(n){
   formNeed = n;
@@ -1700,7 +1907,8 @@ function openForm(item){
   $("descricao").value = item? (item.descricao||"") : "";
   setNeed(item? (item.necessidade||"muito") : "muito");
   $("obs").value = item? (item.obs||"") : "";
-  $("repetir").checked = !item && !!abrirComoFixo; abrirComoFixo = false;
+  $("repetir").checked = !item && !!abrirComoFixo; abrirComoFixo = false; $("repetir").disabled = false;
+  preencherPagamento(item);
   $("repBox").style.display = item ? "none" : "";
   $("repHint").style.display = item && item.recorrenteId ? "" : "none";
   $("repHint").textContent = item && item.recorrenteId ? "🔁 Este é um lançamento fixo. Mudanças aqui valem só para este mês; para mudar os próximos meses, use Menu → Lançamentos fixos." : "";
@@ -1730,6 +1938,27 @@ async function save(e){
     necessidade: formTipo==="saida"? formNeed : null,
     obs: $("obs").value.trim()
   };
+  const cdSel = formTipo==="saida" ? cartaoDe($("pgForma").value) : null;
+  body.cartao_id = cdSel ? cdSel.id : null;
+  const nParc = cdSel && !editing ? (+$("parcN").value || 1) : 1;
+  if(nParc > 1){
+    $("saveBtn").disabled = true;
+    try{
+      const grupo = newId(), base = Math.floor(valor/nParc*100)/100, rows = [];
+      for(let k=1; k<=nParc; k++){
+        const mk = addMesMk(body.data.slice(0,7), k-1), dia = diaNoMes(mk, +body.data.slice(8,10));
+        rows.push({...body, valor: k<nParc ? base : Math.round((valor - base*(nParc-1))*100)/100, data:`${mk}-${pad(dia)}`,
+          descricao: `${body.descricao || body.categoria} (${k}/${nParc})`, parcela:k, parcelas:nParc, grupo});
+      }
+      const {data, error} = await sb.from("lancamentos").insert(rows).select();
+      if(error) throw error;
+      data.forEach(r=>items.push(norm(r)));
+      const d = new Date(body.data+"T12:00"); cur = new Date(d.getFullYear(), d.getMonth(), 1);
+      closeForm(); render(); renderCartoes(); toast(`Compra em ${nParc}x de ${brl(base)} no ${cdSel.nome}`);
+    }catch(err){ $("err").textContent = "Não foi possível salvar. Verifique a internet e tente de novo."; }
+    finally{ $("saveBtn").disabled = false; }
+    return;
+  }
   $("saveBtn").disabled = true;
   let novoRec = null;
   try{
@@ -1746,7 +1975,7 @@ async function save(e){
     if(editing) items = items.map(i=>i.id===row.id?row:i); else items.push(row);
     if(novoRec) recs.push(normRec(novoRec));
     const d = new Date(body.data+"T12:00"); cur = new Date(d.getFullYear(), d.getMonth(), 1);
-    closeForm(); render(); renderFixos(); toast(novoRec ? `Lançamento fixo criado: entra todo dia ${novoRec.dia}` : "Lançamento salvo");
+    closeForm(); render(); renderFixos(); renderCartoes(); toast(novoRec ? `Lançamento fixo criado: entra todo dia ${novoRec.dia}` : "Lançamento salvo");
   }catch(err){
     if(novoRec) await sb.from("recorrentes").delete().eq("id", novoRec.id);
     $("err").textContent = "Não foi possível salvar. Verifique a internet e tente de novo.";
@@ -1831,6 +2060,23 @@ $("tCon").onclick = ()=>{ const d = new Date(); cmes = new Date(d.getFullYear(),
   renderContas(); showView("con"); };
 $("catBtn").onclick = ()=>showView("cat");
 $("fixBtn").onclick = ()=>showView("fix");
+$("cardAdd").onclick = ()=>abrirCartao(null);
+$("cardList").addEventListener("click", e=>{ const b = e.target.closest("[data-cartao]"); if(b) abrirFatura(cartaoDe(b.dataset.cartao)); });
+$("crForm").addEventListener("submit", salvarCartao);
+$("crCancel").onclick = fecharCartao;
+$("crDel").onclick = ()=>$("crConfirm").classList.add("open");
+$("crConfNo").onclick = ()=>$("crConfirm").classList.remove("open");
+$("crConfYes").onclick = excluirCartao;
+$("crOverlay").addEventListener("click", e=>{ if(e.target.id==="crOverlay") fecharCartao(); });
+$("ftPrev").onclick = ()=>{ ftMesMk = addMesMk(ftMesMk, -1); renderFatura(); };
+$("ftNext").onclick = ()=>{ ftMesMk = addMesMk(ftMesMk, 1); renderFatura(); };
+$("ftClose").onclick = ()=>$("ftOverlay").classList.remove("open");
+$("ftPagar").onclick = alternarFaturaPaga;
+$("ftEdit").onclick = ()=>abrirCartao(ftCard);
+$("ftOverlay").addEventListener("click", e=>{ if(e.target.id==="ftOverlay") $("ftOverlay").classList.remove("open"); });
+$("ftList").addEventListener("click", e=>{ const it = e.target.closest(".item"); if(!it) return; const item = items.find(i=>i.id===it.dataset.id);
+  if(item){ $("ftOverlay").classList.remove("open"); openForm(item); } });
+["pgForma","parcN","valor","data"].forEach(id=>$(id).addEventListener(id==="valor"?"input":"change", atualizarPagamento));
 $("repetir").addEventListener("change", atualizarRepHint);
 $("data").addEventListener("change", atualizarRepHint);
 $("fxList").addEventListener("click", e=>{ const it = e.target.closest("[data-rec]"); if(!it) return; const r = recs.find(x=>x.id===it.dataset.rec); if(r) abrirFixo(r); });
@@ -2191,9 +2437,9 @@ function renderInicio(){
   else io.style.display = "none";
   // contas
   if(!contasLoaded) set("tCon", "…", "");
-  else if(!contasOk || !contas.length) set("tCon", "Nenhuma", "Toque para cadastrar");
+  else if((!contasOk || !contas.length) && !faturasAVencer().length) set("tCon", "Nenhuma", "Toque para cadastrar");
   else {
-    const soon = contas.filter(c=>!c.paga && daysUntil(c.vencimento)<=7);
+    const soon = contas.filter(c=>!c.paga && daysUntil(c.vencimento)<=7).concat(faturasAVencer().map(f=>({valor:f.total, vencimento:f.venc})));
     const late = soon.filter(c=>daysUntil(c.vencimento)<0).length;
     if(!soon.length) set("tCon", "Em dia ✓", "Nada vence em 7 dias", "var(--in)");
     else set("tCon", brl(soon.reduce((s,c)=>s+c.valor,0)),
@@ -3111,6 +3357,7 @@ async function loadAll(){
   }
   items = all.map(norm); loaded = true; showNotice(""); render();
   loadRecs();
+  loadCartoes();
   loadCats();
   loadOrcs();
   loadContas();
@@ -3174,7 +3421,7 @@ function abrirNome(editar){
 }
 async function onSession(session){
   me = session ? session.user : null;
-  loaded = false; contas = []; prevs = {}; orcs = {}; recs = []; contasLoaded = false; contasOk = true; planos = []; planosLoaded = false; planosOk = true;
+  loaded = false; contas = []; prevs = {}; orcs = {}; recs = []; cartoes = []; fatPagas = new Set(); contasLoaded = false; contasOk = true; planos = []; planosLoaded = false; planosOk = true;
   if(!me){ items=[]; custom={saida:[],entrada:[]}; render(); renderMgr(); renderHello(); acesso = {ativo:true, testeAte:null}; renderTrial(); showScreen("login"); return; }
   $("who").textContent = me.email;
   if(needPassword){
