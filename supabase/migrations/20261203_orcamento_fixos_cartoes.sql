@@ -76,3 +76,6 @@ create policy "dono" on public.cartoes as permissive for all to authenticated us
 create policy "assinante" on public.cartoes as restrictive for all to authenticated using ((select public.assinante_ativo())) with check ((select public.assinante_ativo()));
 create policy "dono" on public.faturas_pagas as permissive for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "assinante" on public.faturas_pagas as restrictive for all to authenticated using ((select public.assinante_ativo())) with check ((select public.assinante_ativo()));
+
+-- meses em que a pessoa apagou o lançamento fixo (AAAA-MM): o app não recria nesses meses
+alter table public.recorrentes add column if not exists pulados text[] not null default '{}';

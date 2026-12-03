@@ -105,6 +105,12 @@ section.panel h2{font-size:14px;margin:0 0 12px;font-weight:600}
 .cat .track.orc.passou div{background:var(--out)}
 .cat .r .st{font-size:11px;margin-top:3px;color:var(--muted)}
 .cat .r .st.perto{color:var(--n2)} .cat .r .st.passou{color:var(--out)}
+.tag.fixo{color:var(--muted)}
+.fxresumo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.fxresumo div{background:var(--bg);border-radius:10px;padding:9px 10px}
+.fxresumo .l{font-size:11px;color:var(--muted)}
+.fxresumo .v{font-weight:700;font-size:15px;margin-top:2px}
+.item.pausado{opacity:.55}
 .lnk{border:0;background:transparent;color:var(--muted);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:2px 0}
 .orcres{font-size:13px;border-radius:10px;padding:9px 11px;margin-bottom:12px;background:var(--bg)}
 .orcdica{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.45}
@@ -534,6 +540,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
       <div class="menu" id="menu" role="menu" hidden>
         <div class="mwho" id="who"></div>
         <button type="button" role="menuitem" id="catBtn">Categorias</button>
+        <button type="button" role="menuitem" id="fixBtn">Lançamentos fixos</button>
         <button type="button" role="menuitem" id="themeBtn">Tema</button>
         <button type="button" role="menuitem" id="installBtn" style="display:none">Instalar app</button>
         <a role="menuitem" id="helpLink" target="_blank" rel="noopener">Ajuda</a>
@@ -756,6 +763,15 @@ a.btn{display:block;text-align:center;text-decoration:none}
   </section>
   </div>
 
+  <div class="view" id="v-fix">
+  <header><h1>Lançamentos fixos</h1></header>
+  <section class="panel">
+    <p class="orcdica">Salário, aluguel, assinaturas… O que você marcar como fixo entra <b>sozinho todo mês</b> no dia escolhido. Para criar, toque em “+ Fixo” ou marque “Repetir todo mês” ao lançar.</p>
+    <div class="fxresumo" id="fxResumo"></div>
+    <div class="list" id="fxList"></div>
+  </section>
+  </div>
+
   <div class="view" id="v-cat">
   <header><h1>Categorias</h1></header>
   <section class="panel">
@@ -805,6 +821,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
       </div>
     </div>
     <div class="field"><label for="obs">Observação (opcional)</label><textarea id="obs" maxlength="400"></textarea></div>
+    <label class="chk" id="repBox"><input type="checkbox" id="repetir"> <span>🔁 Repetir todo mês (lançamento fixo)</span></label>
+    <div class="hint" id="repHint" style="display:none"></div>
     <div class="err" id="err"></div>
     <div class="actions">
       <button type="button" class="btn danger" id="delBtn" style="display:none">Excluir</button>
@@ -923,6 +941,33 @@ a.btn{display:block;text-align:center;text-decoration:none}
       <div class="actions">
         <button type="button" class="btn ghost" id="pConfNo">Manter</button>
         <button type="button" class="btn primary" id="pConfYes" style="background:var(--out);color:#fff">Excluir</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="fxOverlay">
+  <form class="sheet" id="fxForm" autocomplete="off">
+    <h3 id="fxTitle">Lançamento fixo</h3>
+    <div class="two">
+      <div class="field"><label for="fxValor">Valor (R$)</label><input id="fxValor" inputmode="decimal" placeholder="0,00" required></div>
+      <div class="field"><label for="fxDia">Todo dia</label><input id="fxDia" type="number" min="1" max="31" inputmode="numeric" required></div>
+    </div>
+    <div class="field"><label for="fxDesc">Descrição</label><input id="fxDesc" maxlength="80"></div>
+    <div class="field"><label for="fxCat">Categoria</label><select id="fxCat"></select></div>
+    <label class="chk"><input type="checkbox" id="fxAtivo"> <span>Ativo (desmarque para pausar)</span></label>
+    <div class="hint">As mudanças valem a partir dos próximos meses. Os lançamentos que já entraram não mudam.</div>
+    <div class="err" id="fxErr"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="fxDel">Excluir</button>
+      <button type="button" class="btn ghost" id="fxCancel">Cancelar</button>
+      <button type="submit" class="btn primary" id="fxSave">Salvar</button>
+    </div>
+    <div class="confirm" id="fxConfirm">
+      Excluir este lançamento fixo? Ele para de entrar nos próximos meses. Os lançamentos que já entraram continuam.
+      <div class="actions">
+        <button type="button" class="btn ghost" id="fxConfNo">Manter</button>
+        <button type="button" class="btn primary" id="fxConfYes" style="background:var(--out);color:#fff">Excluir</button>
       </div>
     </div>
   </form>
@@ -1126,11 +1171,115 @@ async function loadOrcs(){
   orcs = {}; data.forEach(r=>orcs[r.categoria] = Number(r.limite));
   render(); renderOrcMgr();
 }
+// ----- lançamentos fixos -----
+let recs = [], abrirComoFixo = false, fxEditing = null;
+function normRec(r){ return {id:r.id, tipo:r.tipo, valor:Number(r.valor), descricao:r.descricao||"", categoria:r.categoria, necessidade:r.necessidade,
+  dia:+r.dia, inicio:r.inicio, ativo:r.ativo!==false, pulados:Array.isArray(r.pulados)?r.pulados:[]}; }
+function atualizarRepHint(){
+  if(editing) return;
+  const on = $("repetir").checked, d = $("data").value;
+  $("repHint").style.display = on ? "" : "none";
+  if(on) $("repHint").textContent = `Vai entrar sozinho todo dia ${d ? +d.slice(8,10) : "—"}, a partir deste mês. Você pode pausar ou excluir em Menu → Lançamentos fixos.`;
+}
+const diaNoMes = (mk, dia) => { const [y,m] = mk.split("-").map(Number); return Math.min(dia, new Date(y, m, 0).getDate()); };
+function addMesMk(mk, n){ const [y,m] = mk.split("-").map(Number); const d = new Date(y, m-1+n, 1); return monthKey(d); }
+async function loadRecs(){
+  const {data, error} = await sb.from("recorrentes").select("*").order("criado_em");
+  if(error) return;
+  recs = data.map(normRec);
+  await gerarFixos();
+  renderFixos();
+}
+// cria os lançamentos fixos que faltam (até 12 meses para trás, só até hoje); o banco impede duplicados
+let gerando = false;
+async function gerarFixos(){
+  if(gerando) return; gerando = true;
+  try{
+    const hoje = new Date(), mkHoje = monthKey(hoje), limite = addMesMk(mkHoje, -11);
+    const novos = [];
+    recs.filter(r=>r.ativo).forEach(r=>{
+      for(let mk = r.inicio < limite ? limite : r.inicio; mk <= mkHoje; mk = addMesMk(mk, 1)){
+        const dia = diaNoMes(mk, r.dia);
+        if(mk===mkHoje && hoje.getDate() < dia) break;
+        if(r.pulados.includes(mk)) continue;
+        if(items.some(i=>i.recorrenteId===r.id && i.recorrenteMes===mk)) continue;
+        novos.push({tipo:r.tipo, valor:r.valor, data:`${mk}-${pad(dia)}`, descricao:r.descricao||null, categoria:r.categoria,
+          necessidade:r.tipo==="saida" ? (r.necessidade||"muito") : null, recorrente_id:r.id, recorrente_mes:mk});
+      }
+    });
+    if(!novos.length) return;
+    let criados = 0;
+    for(const n of novos){
+      const {data, error} = await sb.from("lancamentos").insert(n).select().single();
+      if(!error && data){ items.push(norm(data)); criados++; }
+    }
+    if(criados){ render(); toast(`🔁 ${criados} ${plural(criados,"lançamento fixo entrou","lançamentos fixos entraram")} automaticamente`); }
+  } finally { gerando = false; }
+}
+async function pularMesFixo(recId, mk){
+  const r = recs.find(x=>x.id===recId); if(!r || r.pulados.includes(mk)) return;
+  const pul = r.pulados.concat(mk);
+  const {error} = await sb.from("recorrentes").update({pulados:pul}).eq("id", recId);
+  if(!error) r.pulados = pul;
+}
+function renderFixos(){
+  const box = $("fxList"); if(!box) return;
+  const ativos = recs.filter(r=>r.ativo);
+  const ent = ativos.filter(r=>r.tipo==="entrada").reduce((s,r)=>s+r.valor,0), sai = ativos.filter(r=>r.tipo==="saida").reduce((s,r)=>s+r.valor,0);
+  $("fxResumo").innerHTML = recs.length ? `<div><div class="l">Entradas fixas por mês</div><div class="v pos">${brl(ent)}</div></div><div><div class="l">Saídas fixas por mês</div><div class="v neg">${brl(sai)}</div></div>` : "";
+  const ord = recs.slice().sort((a,b)=>(b.ativo-a.ativo) || a.dia-b.dia);
+  box.innerHTML = ord.length ? ord.map(r=>{ const out = r.tipo==="saida";
+    return `<div class="item${r.ativo?"":" pausado"}" data-rec="${r.id}">
+      <div class="ico day ${out?"out":"in"}">${pad(r.dia)}</div>
+      <div class="main"><div class="d">${esc(r.descricao || r.categoria)}</div>
+        <div class="m"><span>todo dia ${r.dia}</span><span>·</span><span>${esc(r.categoria)}</span>${r.ativo?"":`<span class="tag">Pausado</span>`}</div></div>
+      <div class="amt ${out?"neg":"pos"}">${out?"−":"+"} ${brl(r.valor)}</div></div>`; }).join("")
+    : `<div class="empty">Nenhum lançamento fixo ainda. Toque em “+ Fixo” para criar o primeiro (por exemplo, o seu salário).</div>`;
+}
+function abrirFixo(r){
+  fxEditing = r;
+  $("fxTitle").textContent = (r.tipo==="saida" ? "Saída fixa" : "Entrada fixa");
+  $("fxValor").value = vBR(r.valor); $("fxDia").value = r.dia; $("fxDesc").value = r.descricao;
+  const list = catsFor(r.tipo).slice(); if(!list.includes(r.categoria)) list.push(r.categoria);
+  $("fxCat").innerHTML = list.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join(""); $("fxCat").value = r.categoria;
+  $("fxAtivo").checked = r.ativo; $("fxErr").textContent = ""; $("fxConfirm").classList.remove("open");
+  $("fxOverlay").classList.add("open");
+}
+function fecharFixo(){ $("fxOverlay").classList.remove("open"); fxEditing = null; }
+async function salvarFixo(e){
+  e.preventDefault(); if(!fxEditing) return;
+  const valor = parseValor($("fxValor").value), dia = parseInt($("fxDia").value, 10);
+  if(!(valor>0)){ $("fxErr").textContent = "Informe um valor maior que zero."; return; }
+  if(!(dia>=1 && dia<=31)){ $("fxErr").textContent = "O dia precisa ser de 1 a 31."; return; }
+  const body = {valor, dia, descricao:$("fxDesc").value.trim()||null, categoria:$("fxCat").value, ativo:$("fxAtivo").checked};
+  // reativar: começa a partir deste mês (não cria os meses em que ficou pausado)
+  if(body.ativo && !fxEditing.ativo) body.inicio = monthKey(new Date());
+  $("fxSave").disabled = true;
+  try{
+    const {data, error} = await sb.from("recorrentes").update(body).eq("id", fxEditing.id).select().single();
+    if(error) throw error;
+    recs = recs.map(r=>r.id===data.id ? normRec(data) : r);
+    fecharFixo(); renderFixos(); toast(body.ativo ? "Lançamento fixo salvo" : "Lançamento fixo pausado");
+    gerarFixos();
+  }catch(err){ $("fxErr").textContent = "Não foi possível salvar. Tente de novo."; }
+  finally{ $("fxSave").disabled = false; }
+}
+async function excluirFixo(){
+  if(!fxEditing) return;
+  const id = fxEditing.id;
+  try{
+    const {error} = await sb.from("recorrentes").delete().eq("id", id);
+    if(error) throw error;
+    recs = recs.filter(r=>r.id!==id);
+    items.forEach(i=>{ if(i.recorrenteId===id) i.recorrenteId = null; });
+    fecharFixo(); renderFixos(); render(); toast("Lançamento fixo excluído");
+  }catch(err){ $("fxErr").textContent = "Não foi possível excluir. Tente de novo."; }
+}
 function itemHTML(i, comAno){
   const out = i.tipo==="saida";
   const [y,mo,d0] = (i.data||"").split("-"), d = comAno ? `${d0}/${mo}/${String(y).slice(2)}` : d0;
   const nd = NEED[i.necessidade] || NEED.muito;
-  const need = out ? `<span class="tag" style="color:${nd.color}">${nd.label}</span>` : "";
+  const need = (out ? `<span class="tag" style="color:${nd.color}">${nd.label}</span>` : "") + (i.recorrenteId ? `<span class="tag fixo">🔁 Fixo</span>` : "");
   return `<div class="item" data-id="${esc(i.id)}">
       <div class="ico ${out?"out":"in"}">${out?"−":"+"}</div>
       <div class="main"><div class="d">${esc(i.descricao || i.categoria)}</div>
@@ -1551,6 +1700,11 @@ function openForm(item){
   $("descricao").value = item? (item.descricao||"") : "";
   setNeed(item? (item.necessidade||"muito") : "muito");
   $("obs").value = item? (item.obs||"") : "";
+  $("repetir").checked = !item && !!abrirComoFixo; abrirComoFixo = false;
+  $("repBox").style.display = item ? "none" : "";
+  $("repHint").style.display = item && item.recorrenteId ? "" : "none";
+  $("repHint").textContent = item && item.recorrenteId ? "🔁 Este é um lançamento fixo. Mudanças aqui valem só para este mês; para mudar os próximos meses, use Menu → Lançamentos fixos." : "";
+  atualizarRepHint();
   $("overlay").classList.add("open");
   if(!item) setTimeout(()=>$("valor").focus(),50);
 }
@@ -1577,15 +1731,24 @@ async function save(e){
     obs: $("obs").value.trim()
   };
   $("saveBtn").disabled = true;
+  let novoRec = null;
   try{
+    if(!editing && $("repetir").checked){
+      const {data:r, error:er} = await sb.from("recorrentes").insert({tipo:body.tipo, valor:body.valor, descricao:body.descricao||null, categoria:body.categoria,
+        necessidade:body.necessidade, dia:+body.data.slice(8,10), inicio:body.data.slice(0,7)}).select().single();
+      if(er) throw er;
+      novoRec = r; body.recorrente_id = r.id; body.recorrente_mes = body.data.slice(0,7);
+    }
     const q = editing ? sb.from("lancamentos").update(body).eq("id", editing.id) : sb.from("lancamentos").insert(body);
     const {data, error} = await q.select().single();
     if(error) throw error;
     const row = norm(data);
     if(editing) items = items.map(i=>i.id===row.id?row:i); else items.push(row);
+    if(novoRec) recs.push(normRec(novoRec));
     const d = new Date(body.data+"T12:00"); cur = new Date(d.getFullYear(), d.getMonth(), 1);
-    closeForm(); render(); toast("Lançamento salvo");
+    closeForm(); render(); renderFixos(); toast(novoRec ? `Lançamento fixo criado: entra todo dia ${novoRec.dia}` : "Lançamento salvo");
   }catch(err){
+    if(novoRec) await sb.from("recorrentes").delete().eq("id", novoRec.id);
     $("err").textContent = "Não foi possível salvar. Verifique a internet e tente de novo.";
   }finally{ $("saveBtn").disabled = false; }
 }
@@ -1596,9 +1759,11 @@ async function del(){
   try{
     const {error} = await sb.from("lancamentos").delete().eq("id", id);
     if(error) throw error;
+    const apagado = editing;
     items = items.filter(i=>i.id!==id);
-    closeForm(); render(); toast("Lançamento excluído");
+    closeForm(); render(); toast(apagado.recorrenteId ? "Lançamento excluído só deste mês" : "Lançamento excluído");
     unlinkLanc(id);
+    if(apagado.recorrenteId && apagado.recorrenteMes) pularMesFixo(apagado.recorrenteId, apagado.recorrenteMes);
   }catch(err){ $("err").textContent="Não foi possível excluir. Tente de novo."; }
 }
 
@@ -1609,7 +1774,7 @@ $("listMore").onclick = ()=>{
   const wasAll = showAll; showAll = !showAll; render();
   if(wasAll) $("list").closest("section").scrollIntoView({behavior:"smooth", block:"start"});
 };
-$("addBtn").onclick = ()=> curView==="con" ? openConta() : curView==="pla" ? openPlano() : openForm();
+$("addBtn").onclick = ()=> curView==="con" ? openConta() : curView==="pla" ? openPlano() : curView==="fix" ? (abrirComoFixo = true, openForm()) : openForm();
 $("cancelBtn").onclick = closeForm;
 $("overlay").addEventListener("click", e=>{ if(e.target.id==="overlay") closeForm(); });
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>setTipo(b.dataset.t));
@@ -1641,14 +1806,15 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeForm(); $("
 function showView(v){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
   curView = v;
-  ["ini","mes","con","pla","rel","cat"].forEach(k=>$("v-"+k).classList.toggle("on", v===k));
-  $("addBtn").style.display = (v==="ini"||v==="mes"||v==="con"||v==="pla")?"":"none";
-  $("addBtn").textContent = v==="con" ? "+ Conta" : v==="pla" ? "+ Plano" : "+ Lançamento";
+  ["ini","mes","con","pla","rel","cat","fix"].forEach(k=>$("v-"+k).classList.toggle("on", v===k));
+  $("addBtn").style.display = (v==="ini"||v==="mes"||v==="con"||v==="pla"||v==="fix")?"":"none";
+  $("addBtn").textContent = v==="con" ? "+ Conta" : v==="pla" ? "+ Plano" : v==="fix" ? "+ Fixo" : "+ Lançamento";
   window.scrollTo(0,0);
   esconderTip();
   if(v==="ini" && items.length) renderInicio();
   if(v==="rel") renderReport();
   if(v==="cat") renderOrcMgr();
+  if(v==="fix") renderFixos();
 }
 $("tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) showView(b.dataset.v); });
 function irParaMesAtual(){ const d = new Date(); cur = new Date(d.getFullYear(), d.getMonth(), 1); showAll = false; render(); showView("mes"); }
@@ -1664,6 +1830,16 @@ $("tCon").onclick = ()=>{ const d = new Date(); cmes = new Date(d.getFullYear(),
   document.querySelectorAll("#cFilters .chip").forEach(c=>c.classList.toggle("on", c.dataset.f===cFilter));
   renderContas(); showView("con"); };
 $("catBtn").onclick = ()=>showView("cat");
+$("fixBtn").onclick = ()=>showView("fix");
+$("repetir").addEventListener("change", atualizarRepHint);
+$("data").addEventListener("change", atualizarRepHint);
+$("fxList").addEventListener("click", e=>{ const it = e.target.closest("[data-rec]"); if(!it) return; const r = recs.find(x=>x.id===it.dataset.rec); if(r) abrirFixo(r); });
+$("fxForm").addEventListener("submit", salvarFixo);
+$("fxCancel").onclick = fecharFixo;
+$("fxDel").onclick = ()=>$("fxConfirm").classList.add("open");
+$("fxConfNo").onclick = ()=>$("fxConfirm").classList.remove("open");
+$("fxConfYes").onclick = excluirFixo;
+$("fxOverlay").addEventListener("click", e=>{ if(e.target.id==="fxOverlay") fecharFixo(); });
 $("goOrc").onclick = ()=>{ showView("cat"); setTimeout(()=>$("orcPanel").scrollIntoView({behavior:"smooth", block:"start"}), 50); };
 $("orcList").addEventListener("change", e=>{ const i = e.target.closest("input[data-orc]"); if(i) salvarOrc(i); });
 $("orcList").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches("input[data-orc]")){ e.preventDefault(); e.target.blur(); } });
@@ -2921,7 +3097,9 @@ function showNotice(msg){ const n=$("notice"); n.textContent=msg; n.style.displa
 render(); renderMgr();
 function norm(r){
   return {id:r.id, tipo:r.tipo, valor:Number(r.valor), data:r.data, descricao:r.descricao||"", categoria:r.categoria,
-    necessidade:r.necessidade, obs:r.obs||"", criadoEm:Date.parse(r.criado_em)||0};
+    necessidade:r.necessidade, obs:r.obs||"", criadoEm:Date.parse(r.criado_em)||0,
+    recorrenteId:r.recorrente_id||null, recorrenteMes:r.recorrente_mes||null,
+    cartaoId:r.cartao_id||null, parcela:r.parcela||null, parcelas:r.parcelas||null, grupo:r.grupo||null};
 }
 async function loadAll(){
   showNotice("Carregando seus lançamentos…");
@@ -2932,6 +3110,7 @@ async function loadAll(){
     all.push(...data); if(data.length<page) break;
   }
   items = all.map(norm); loaded = true; showNotice(""); render();
+  loadRecs();
   loadCats();
   loadOrcs();
   loadContas();
@@ -2995,7 +3174,7 @@ function abrirNome(editar){
 }
 async function onSession(session){
   me = session ? session.user : null;
-  loaded = false; contas = []; prevs = {}; orcs = {}; contasLoaded = false; contasOk = true; planos = []; planosLoaded = false; planosOk = true;
+  loaded = false; contas = []; prevs = {}; orcs = {}; recs = []; contasLoaded = false; contasOk = true; planos = []; planosLoaded = false; planosOk = true;
   if(!me){ items=[]; custom={saida:[],entrada:[]}; render(); renderMgr(); renderHello(); acesso = {ativo:true, testeAte:null}; renderTrial(); showScreen("login"); return; }
   $("who").textContent = me.email;
   if(needPassword){
