@@ -1,0 +1,11 @@
+{
+  "name": "salduu",
+  "private": true,
+  "description": "Salduu+ — controle financeiro (site estático + Supabase)",
+  "scripts": {
+    "test": "node --test --test-concurrency=2 tests/*.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
