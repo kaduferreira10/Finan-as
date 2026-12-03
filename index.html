@@ -396,6 +396,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .hero .lbl{font-size:13px;color:var(--muted)}
 .hero .big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px}
 .hero .row2{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.iniemp{font-size:12px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line);line-height:1.45}
+.iniemp b{color:var(--ink)}
 .hero .row2 b{font-variant-numeric:tabular-nums;margin-left:4px}
 .hero .row2 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .spark{height:84px;margin:0 -4px 8px;position:relative}
@@ -651,9 +653,10 @@ a.btn{display:block;text-align:center;text-decoration:none}
     <div class="big" id="iniSaldoVal">R$ 0,00</div>
     <div class="spark" id="iniSpark" role="img"></div>
     <div class="row2">
-      <div><span class="dot" style="background:var(--in)"></span>Entrou <b class="pos" id="iniIn">R$ 0,00</b></div>
+      <div><span class="dot" style="background:var(--in)"></span>Ganhou <b class="pos" id="iniIn">R$ 0,00</b></div>
       <div><span class="dot" style="background:var(--out)"></span>Saiu <b class="neg" id="iniOut">R$ 0,00</b></div>
     </div>
+    <div class="iniemp" id="iniEmp" style="display:none"></div>
   </section>
 
   <div class="tiles">
@@ -1188,7 +1191,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 
 <script>
 const CAT_SAIDA = ["Moradia","Alimentação","Mercado","Transporte","Saúde","Educação","Lazer","Assinaturas","Compras","Contas (luz, água, internet)","Trabalho / Ferramentas","Impostos e taxas","Dívidas / Parcelas","Investimentos","Outros"];
-const CAT_ENTRADA = ["Salário","Ganho extra — Freelance","Ganho extra — Vendas","Ganho extra — Comissão / Bônus","Ganho extra — Outros","Rendimentos","Reembolso"];
+const CAT_ENTRADA = ["Salário","Ganho extra — Freelance","Ganho extra — Vendas","Ganho extra — Comissão / Bônus","Ganho extra — Outros","Rendimentos","Reembolso","Empréstimo recebido"];
 const NEED = {
   muito:{label:"Muito necessário", color:"var(--n1)"},
   pouco:{label:"Pouco necessário", color:"var(--n2)"},
@@ -1230,6 +1233,9 @@ let showAll = false;
 let orcs = {};          // {categoria: limite mensal}
 const ORC_PERTO = 0.8;  // a partir de 80% do limite, fica amarelo
 let busca = "", buscaEscopo = "mes";
+// entrada de empréstimo/financiamento: é dinheiro emprestado, não ganho (fica fora de relatórios e da saúde financeira)
+const ehEmprestimo = i => i.tipo==="entrada" && /emprest|financiament/.test(semAcento(i.categoria));
+const ehGanho = i => i.tipo==="entrada" && !ehEmprestimo(i);
 const semAcento = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 let editing = null;
 let formTipo = "saida", formNeed = "muito";
@@ -1672,17 +1678,19 @@ function render(){
   $("monthLabel").textContent = mesAno(cur);
   const mk = monthKey(cur);
   const m = items.filter(i => (i.data||"").startsWith(mk));
-  const ins = m.filter(i=>i.tipo==="entrada"), outs = m.filter(i=>i.tipo==="saida");
+  const ins = m.filter(ehGanho), outs = m.filter(i=>i.tipo==="saida");
   const tIn = ins.reduce((s,i)=>s+i.valor,0), tOut = outs.reduce((s,i)=>s+i.valor,0);
+  const emp = m.filter(ehEmprestimo).reduce((s,i)=>s+i.valor,0);
   const sal = ins.filter(i=>i.categoria==="Salário").reduce((s,i)=>s+i.valor,0);
   const saldo = tIn - tOut;
   $("totIn").textContent = brl(tIn);
   $("totOut").textContent = brl(tOut);
   $("saldo").textContent = brl(saldo);
   $("saldo").className = "val " + (saldo>=0?"pos":"neg");
-  $("inSub").textContent = `Salário ${brl(sal)} · Extras ${brl(tIn-sal)}`;
+  $("inSub").textContent = `Salário ${brl(sal)} · Extras ${brl(tIn-sal)}` + (emp ? ` · + ${brl(emp)} de empréstimo (não conta como ganho)` : "");
   $("outSub").textContent = `${outs.length} lançamento${outs.length===1?"":"s"}`;
-  $("saldoSub").textContent = tIn>0 ? `Você gastou ${Math.round(tOut/tIn*100)}% do que entrou` : "";
+  $("saldoSub").textContent = (tIn>0 ? `Você gastou ${Math.round(tOut/tIn*100)}% do que ganhou` : "")
+    + (emp ? `${tIn>0 ? " · " : ""}com o empréstimo, em conta: ${brl(saldo+emp)}` : "");
 
   // necessidade
   const byNeed = {muito:0,pouco:0,nao:0};
@@ -1784,9 +1792,10 @@ const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov"
 const MESES_LONG = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 
 function summarize(list){
-  const r = {entradas:0,salario:0,extras:0,saidas:0,muito:0,pouco:0,nao:0,n:list.length};
+  const r = {entradas:0,salario:0,extras:0,saidas:0,muito:0,pouco:0,nao:0,emprestimos:0,n:list.length};
   list.forEach(i=>{
-    if(i.tipo==="entrada"){ r.entradas+=i.valor; if(i.categoria==="Salário") r.salario+=i.valor; else r.extras+=i.valor; }
+    if(ehEmprestimo(i)) r.emprestimos += i.valor;
+    else if(i.tipo==="entrada"){ r.entradas+=i.valor; if(i.categoria==="Salário") r.salario+=i.valor; else r.extras+=i.valor; }
     else { r.saidas+=i.valor; r[i.necessidade||"muito"]+=i.valor; }
   });
   r.saldo = r.entradas - r.saidas;
@@ -1806,7 +1815,7 @@ function renderReport(){
   const t = summarize(yi);
   $("yIn").textContent = brl(t.entradas); $("yOut").textContent = brl(t.saidas);
   $("ySaldo").textContent = brl(t.saldo); $("ySaldo").className = "val "+(t.saldo>=0?"pos":"neg");
-  $("yInSub").textContent = `Salário ${brl(t.salario)} · Extras ${brl(t.extras)}`;
+  $("yInSub").textContent = `Salário ${brl(t.salario)} · Extras ${brl(t.extras)}` + (t.emprestimos ? ` · fora ${brl(t.emprestimos)} de empréstimos` : "");
   $("yOutSub").textContent = `Não necessário: ${brl(t.nao)}`;
   const active = ms.filter(m=>m.n>0).length;
   $("ySaldoSub").textContent = active ? `Média de saídas: ${brl(t.saidas/active)}/mês` : "";
@@ -2346,8 +2355,8 @@ function newId(){
 }
 function rendaPrev(mk){ return prevs[mk] ?? prevs.padrao ?? null; }
 // dinheiro do mês = tudo o que já entrou + a parte do salário previsto que ainda não entrou
-function rendaDoMes(mk){
-  const prev = rendaPrev(mk), ent = items.filter(i=>i.tipo==="entrada" && (i.data||"").startsWith(mk));
+function rendaDoMes(mk, semEmprestimo){
+  const prev = rendaPrev(mk), ent = items.filter(i=>i.tipo==="entrada" && (i.data||"").startsWith(mk) && !(semEmprestimo && ehEmprestimo(i)));
   const entrou = ent.reduce((s,i)=>s+i.valor,0), sal = ent.filter(i=>i.categoria==="Salário").reduce((s,i)=>s+i.valor,0);
   const aReceber = prev!=null ? Math.max(0, Math.round((prev - sal)*100)/100) : 0;
   return {renda: entrou + aReceber, entrou, prev, aReceber};
@@ -2513,7 +2522,7 @@ function desenharSpark(hoje){
   const box = $("iniSpark"), W = box.clientWidth || 320, H = 84, padT = 8, padB = 18;
   const y0 = hoje.getFullYear(), m0 = hoje.getMonth(), dias = new Date(y0, m0+1, 0).getDate(), ate = hoje.getDate();
   const mk = monthKey(hoje), delta = new Array(dias+1).fill(0);
-  items.forEach(i=>{ if((i.data||"").startsWith(mk)){ const d = +i.data.slice(8,10); if(d>=1 && d<=dias) delta[d] += i.tipo==="entrada" ? i.valor : -i.valor; } });
+  items.forEach(i=>{ if((i.data||"").startsWith(mk)){ const d = +i.data.slice(8,10); if(d>=1 && d<=dias) if(!ehEmprestimo(i)) delta[d] += i.tipo==="entrada" ? i.valor : -i.valor; } });
   const pts = []; let acc = 0; for(let d=1; d<=ate; d++){ acc += delta[d]; pts.push([d, acc]); }
   const vals = pts.map(p=>p[1]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = (hi-lo) || 1;
   const X = d => 4 + (d-1)/(Math.max(1,dias-1))*(W-8), Y = v => padT + (hi - v)/span*(H-padT-padB);
@@ -2549,7 +2558,7 @@ function desenharSpark(hoje){
 function desenharHist(hoje){
   const meses = []; for(let k=5; k>=0; k--){ const d = new Date(hoje.getFullYear(), hoje.getMonth()-k, 1); meses.push({d, mk:monthKey(d), e:0, s:0}); }
   const idx = Object.fromEntries(meses.map((m,k)=>[m.mk,k]));
-  items.forEach(i=>{ const k = idx[(i.data||"").slice(0,7)]; if(k!=null){ if(i.tipo==="entrada") meses[k].e += i.valor; else meses[k].s += i.valor; } });
+  items.forEach(i=>{ const k = idx[(i.data||"").slice(0,7)]; if(k!=null){ if(ehGanho(i)) meses[k].e += i.valor; else if(i.tipo==="saida") meses[k].s += i.valor; } });
   desenharColunas($("iniHistChart"), meses, {destaque:5});
   // resumo mês a mês (mais recente primeiro)
   $("iniMeses").innerHTML = meses.slice().reverse().map((m,k)=>{
@@ -2613,10 +2622,13 @@ function renderInicio(){
   const set = (id, v, sub, cor)=>{ $(id+"V").textContent = v; $(id+"V").style.color = cor || ""; $(id+"S").innerHTML = sub; };
   // saldo
   const m = items.filter(i=>(i.data||"").startsWith(mk));
-  const tIn = m.filter(i=>i.tipo==="entrada").reduce((s,i)=>s+i.valor,0);
+  const tIn = m.filter(ehGanho).reduce((s,i)=>s+i.valor,0);
+  const empMes = m.filter(ehEmprestimo).reduce((s,i)=>s+i.valor,0);
   const outs = m.filter(i=>i.tipo==="saida");
   const tOut = outs.reduce((s,i)=>s+i.valor,0);
   const saldo = tIn - tOut;
+  $("iniEmp").style.display = empMes ? "" : "none";
+  if(empMes) $("iniEmp").innerHTML = `💳 + ${brl(empMes)} de empréstimo recebido, que não conta como ganho.${saldo<0 ? " Ele está cobrindo a diferença." : ""} Em conta: <b>${brl(saldo+empMes)}</b>`;
   $("iniSaldoLbl").textContent = saldo>=0 ? `Sobrou em ${nomeMes}` : `Faltou em ${nomeMes}`;
   $("iniSaldoVal").textContent = brl(Math.abs(saldo));
   $("iniSaldoVal").className = "big " + (saldo>=0 ? "pos" : "neg");
@@ -3100,7 +3112,7 @@ function planoFrase(pl, c){
 // quanto sobra no mês atual depois das contas (usa o salário previsto da aba Contas)
 function sobraMesAtual(){
   const d = new Date(); const mk = d.getFullYear()+"-"+pad(d.getMonth()+1);
-  const {renda} = rendaDoMes(mk);
+  const {renda} = rendaDoMes(mk, true);   // empréstimo não é dinheiro para guardar todo mês
   if(!renda) return null;
   return renda - contasDoMes(mk).reduce((s,c)=>s+c.valor,0) - outrasSaidasDoMes(mk);
 }
@@ -3387,7 +3399,7 @@ const NIVEL = {otimo:{n:"Ótimo",c:"var(--in)",s:100}, bom:{n:"Bom",c:"var(--in)
 const pc = x => Math.round(x).toLocaleString("pt-BR") + "%";
 function mkOff(n){ const d = new Date(); return monthKey(new Date(d.getFullYear(), d.getMonth()+n, 1)); }
 function somaMes(mk, tipo, ateDia, filtro){
-  return items.filter(i=>i.tipo===tipo && (i.data||"").startsWith(mk) && (!ateDia || +i.data.slice(8,10)<=ateDia) && (!filtro || filtro(i)))
+  return items.filter(i=>i.tipo===tipo && !ehEmprestimo(i) && (i.data||"").startsWith(mk) && (!ateDia || +i.data.slice(8,10)<=ateDia) && (!filtro || filtro(i)))
     .reduce((s,i)=>s+i.valor,0);
 }
 function porCategoria(lista){ const o = {}; lista.forEach(i=>o[i.categoria]=(o[i.categoria]||0)+i.valor); return o; }
