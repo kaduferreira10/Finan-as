@@ -29,3 +29,20 @@ test("Repetir todo mês cria o fixo e o primeiro lançamento", async () => {
   assert.equal(o.find(x => x[0] === "insert" && x[1] === "lancamentos")[2].recorrente_id, rec.id);
   assert.deepEqual(erros, []); await fechar();
 });
+
+test("fixo que ainda não entrou pode ser lançado agora, sem duplicar depois", async () => {
+  const d = dadosExemplo();
+  d.tables.recorrentes = [{id:"r2", tipo:"saida", valor:1500, descricao:"Aluguel", categoria:"Moradia", necessidade:"muito", dia:28, inicio:"2026-11", ativo:true, pulados:[]}];
+  const {page, erros, fechar} = await abrir(d, [2026, 10, 26, 10], {espera:1000});
+  await page.click("#menuBtn"); await page.click("#fixBtn");
+  await page.click('#fxList [data-rec="r2"]');
+  assert.match(await texto(page, "#fxMes"), /Novembro: Entra sozinho dia 28\s*Paguei, lançar agora/);
+  await page.click("#fxAgora"); await page.waitForTimeout(200);
+  const ins = (await ops(page)).filter(o => o[0] === "insert" && o[1] === "lancamentos").map(o => [o[2].data, o[2].recorrente_mes, o[2].valor]);
+  assert.deepEqual(ins, [["2026-11-26", "2026-11", 1500]]);
+  assert.match(await texto(page, "#fxList"), /✓ lançado/);
+  await page.click('#fxList [data-rec="r2"]');
+  assert.match(await texto(page, "#fxMes"), /✓ Lançado em 26\/11/);
+  assert.equal(await page.$("#fxAgora"), null);
+  assert.deepEqual(erros, []); await fechar();
+});
