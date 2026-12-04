@@ -24,6 +24,10 @@ test("orçamento: limite, cores e aviso", async () => {
   assert.match(await texto(page, "#orcRes"), /1 categoria passou/);
   assert.ok(await page.$("#catList .track.orc.passou"));
   await page.click("#goOrc"); await page.waitForTimeout(150);
+  assert.ok(await page.isVisible("#v-orc"));
+  assert.match(await texto(page, "#orcTopo"), /de R\$ 1\.200,00/);
+  assert.match(await texto(page, "#orcTopo"), /1 categoria passou do limite/);
+  assert.ok(await page.$('.orow[data-cat="Mercado"] .obar b'));
   await page.fill('input[data-orc="Transporte"]', "300");
   assert.ok(await page.isVisible('.orow.sujo [data-salvar]'), "botão Salvar aparece ao digitar");
   await page.click('.orow.sujo [data-salvar]'); await page.waitForTimeout(150);
@@ -31,9 +35,24 @@ test("orçamento: limite, cores e aviso", async () => {
   assert.equal(salvos.length, 1, "salva uma vez só");
   assert.equal(salvos[0][2].categoria, "Transporte"); assert.equal(salvos[0][2].limite, 300);
   assert.match(await texto(page, '.orow.salvo small'), /✓ Salvo: até R\$ 300,00 por mês/);
+  assert.match(await texto(page, "#orcTopo"), /de R\$ 1\.500,00/);
   assert.equal(await page.isVisible('[data-salvar]'), false, "botão some depois de salvar");
   await page.fill('input[data-orc="Lazer"]', ""); await page.press('input[data-orc="Lazer"]', "Enter"); await page.waitForTimeout(150);
   assert.ok((await ops(page)).some(o => o[0] === "delete" && o[1] === "orcamentos"));
+  assert.deepEqual(erros, []); await fechar();
+});
+
+test("orçamento fácil de achar: menu, Início e Categorias levam à tela própria", async () => {
+  const {page, erros, fechar} = await abrir(dadosExemplo());
+  assert.match(await texto(page, "#iniOrc"), /Defina quanto quer gastar por categoria/);
+  await page.click("#iniOrc"); assert.ok(await page.isVisible("#v-orc"));
+  assert.match(await texto(page, "#orcTopo"), /Dê um teto/);
+  await page.click("#tabs [data-v=ini]");
+  await page.click("#menuBtn"); await page.click("#orcBtn"); assert.ok(await page.isVisible("#v-orc"));
+  await page.click("#menuBtn"); await page.click("#catBtn"); await page.click("#catGoOrc"); assert.ok(await page.isVisible("#v-orc"));
+  await page.click("#tabs [data-v=ini]"); await page.click("#orcX");
+  assert.equal(await page.isVisible("#iniOrc"), false);
+  assert.equal(await page.isVisible("#v-orc"), false, "fechar a dica não abre a tela");
   assert.deepEqual(erros, []); await fechar();
 });
 

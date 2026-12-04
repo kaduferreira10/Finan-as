@@ -149,6 +149,11 @@ function renderInicio(){
   const eo = situacaoOrc(porCatMes), io = $("iniOrc");
   if(eo.passou.length){ io.style.display = ""; io.innerHTML = `⚠️ <b>${eo.passou.map(x=>esc(x.c)).join(", ")}</b> ${eo.passou.length>1?"passaram":"passou"} do orçamento do mês` + (eo.passou.length===1 ? ` (${brl(eo.passou[0].v)} de ${brl(eo.passou[0].lim)})` : "") + `.`; }
   else if(eo.perto.length){ io.style.display = ""; io.innerHTML = `🟡 <b>${eo.perto.map(x=>esc(x.c)).join(", ")}</b> ${eo.perto.length>1?"estão":"está"} perto do limite do orçamento.`; }
+  else if(Object.keys(orcs).length){
+    const lim = Object.values(orcs).reduce((t,v)=>t+v,0), usado = Object.keys(orcs).reduce((t,c)=>t+(porCatMes[c]||0),0);
+    io.style.display = ""; io.innerHTML = `🎯 <b>Orçamento do mês:</b> ${brl(usado)} de ${brl(lim)} · tudo dentro do limite ✓`;
+  }
+  else if(!dicaOrcFechada()){ io.style.display = ""; io.innerHTML = `<button type="button" class="orcx" id="orcX" aria-label="Não mostrar esta dica">×</button>🎯 <b>Defina quanto quer gastar por categoria.</b> Ex.: Mercado até R$ 800 por mês. O Salduu+ avisa quando chegar perto. <span class="orcir">Criar orçamento →</span>`; }
   else io.style.display = "none";
   // contas
   if(!contasLoaded) set("tCon", "…", "");
@@ -455,3 +460,6 @@ $("rForm").addEventListener("submit", saveRenda);
 $("rCancel").onclick = ()=>$("rOverlay").classList.remove("open");
 $("rOverlay").addEventListener("click", e=>{ if(e.target.id==="rOverlay") $("rOverlay").classList.remove("open"); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeConta(); $("rOverlay").classList.remove("open"); } });
+
+// dica de orçamento no Início (some se a pessoa fechar no ×)
+function dicaOrcFechada(){ try{ return !!localStorage.getItem("orc-dica-" + (me && me.id)); }catch(_){ return false; } }

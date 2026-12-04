@@ -110,6 +110,7 @@
       <button type="button" class="menubtn" id="menuBtn" aria-label="Abrir menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="menu" id="menu" role="menu" hidden>
         <div class="mwho" id="who"></div>
+        <button type="button" role="menuitem" id="orcBtn">Orçamentos</button>
         <button type="button" role="menuitem" id="catBtn">Categorias</button>
         <button type="button" role="menuitem" id="fixBtn">Lançamentos fixos</button>
         <button type="button" role="menuitem" id="impBtn">Importar extrato</button>
@@ -360,9 +361,15 @@
     </div>
     <div id="mgrList"></div>
   </section>
+  <section class="panel orcatalho"><button type="button" class="lnk" id="catGoOrc">🎯 Quer limitar quanto gasta em cada categoria? Defina em <b>Orçamentos</b> →</button></section>
+  </div>
+
+  <div class="view" id="v-orc">
+  <header><h1>Orçamentos</h1></header>
+  <section class="panel orctopo" id="orcTopo"></section>
   <section class="panel" id="orcPanel">
-    <h2>Orçamento por categoria</h2>
-    <p class="orcdica">Defina quanto quer gastar por mês em cada categoria. A barra fica <b style="color:var(--n2)">amarela</b> perto do limite e <b style="color:var(--out)">vermelha</b> quando passa. Deixe em branco para não ter limite.</p>
+    <h2>Quanto quer gastar por mês</h2>
+    <p class="orcdica">Defina um limite para as categorias que quer controlar, como Mercado, Lazer ou Delivery. A barra fica <b style="color:var(--n2)">amarela</b> perto do limite e <b style="color:var(--out)">vermelha</b> quando passa. Deixe em branco para não ter limite.</p>
     <div class="orclist" id="orcList"></div>
   </section>
   </div>
