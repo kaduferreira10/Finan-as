@@ -1,8 +1,8 @@
 // Salduu+ — service worker
 // Sempre tenta buscar a versão mais nova na internet; usa a cópia guardada só se estiver sem conexão.
 // Os dados (Supabase) nunca passam por aqui.
-const CACHE = "salduu-v6";
-const ARQUIVOS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./css/app.css",
+const CACHE = "salduu-v7";
+const ARQUIVOS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./badge-96.png", "./css/app.css",
   "./js/base.js", "./js/importar.js", "./js/cartoes.js", "./js/lancamentos.js", "./js/relatorios.js", "./js/formulario.js", "./js/contas.js", "./js/inicio.js", "./js/temas.js", "./js/planos.js", "./js/diagnostico.js", "./js/retrospectiva.js", "./js/demo.js", "./js/notificacoes.js", "./js/sessao.js"];
 
 self.addEventListener("install", e => {
@@ -33,7 +33,7 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = {corpo: e.data && e.data.text()}; }
   e.waitUntil(self.registration.showNotification(d.titulo || "Salduu+", {
-    body: d.corpo || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.tag || "salduu", renotify: true, data: {url: d.url || "./"}
+    body: d.corpo || "", icon: "icon-192.png", badge: "badge-96.png", tag: d.tag || "salduu", renotify: true, data: {url: d.url || "./"}
   }));
 });
 // tocar no aviso abre o app (ou traz para frente) na aba Contas
