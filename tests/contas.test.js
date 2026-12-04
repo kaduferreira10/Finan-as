@@ -38,12 +38,14 @@ test("cartão: regra da fatura, compra parcelada e marcar paga", async () => {
     return [faturaMes(c,"2026-11-03"), faturaMes(c,"2026-11-04"), faturaMes(c2,"2026-11-20"), faturaMes(c2,"2026-11-26")]; });
   assert.deepEqual(regra, ["2026-11", "2026-12", "2026-12", "2027-01"]);
   await page.click("#addBtn"); await page.fill("#valor", "1000"); await page.fill("#data", "2026-11-26"); await page.fill("#descricao", "Celular");
-  await page.selectOption("#pgForma", "k1"); await page.selectOption("#parcN", "3"); await page.click("#saveBtn"); await page.waitForTimeout(200);
+  await page.selectOption("#pgForma", "k1"); await page.selectOption("#parcN", "3"); await page.click("#saveBtn");
+  await page.waitForFunction(() => window.__ops.filter(o => o[0] === "insert" && o[1] === "lancamentos").length >= 3);
   const parc = (await ops(page)).filter(o => o[0] === "insert" && o[1] === "lancamentos").map(o => [o[2].valor, o[2].data, o[2].descricao]);
   assert.deepEqual(parc, [[333.33,"2026-11-26","Celular (1/3)"],[333.33,"2026-12-26","Celular (2/3)"],[333.34,"2027-01-26","Celular (3/3)"]]);
   await page.click("#tabs [data-v=con]"); await page.click('#cardList [data-cartao="k1"]');
   assert.equal(await texto(page, "#ftTotal"), "R$ 333,33");
-  await page.click("#ftPagar"); await page.waitForTimeout(150);
+  await page.click("#ftPagar");
+  await page.waitForFunction(() => /Paga/.test(document.getElementById("ftSub").textContent), null, {timeout: 3000}).catch(() => {});
   assert.match(await texto(page, "#ftSub"), /Paga/);
   assert.deepEqual(erros, []); await fechar();
 });
