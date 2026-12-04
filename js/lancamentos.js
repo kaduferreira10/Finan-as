@@ -262,6 +262,7 @@ const PASSOS = [
   {k:"orc", t:"Defina um orçamento", d:"Ex.: Mercado até R$ 800 por mês.", feito:()=>Object.keys(orcs).length>0, ir:()=>{ showView("cat"); setTimeout(()=>$("orcPanel").scrollIntoView({behavior:"smooth"}), 50); }},
   {k:"cartao", t:"Cadastre seu cartão de crédito", d:"Acompanhe a fatura e as compras parceladas.", feito:()=>cartoes.length>0, ir:()=>{ showView("con"); abrirCartao(null); }},
   {k:"plano", t:"Crie um plano", d:"Uma viagem, uma reserva, uma compra…", feito:()=>planos.length>0, ir:()=>{ showView("pla"); openPlano(); }},
+  {k:"avisos", t:"Ative os avisos de contas a vencer", d:"Escolha o horário e receba um aviso no celular.", feito:()=>!!(notifPrefs && notifPrefs.ativo), ir:()=>abrirNotificacoes()},
   {k:"extrato", t:"Importe o extrato do banco", d:"Opcional: traz vários lançamentos de uma vez.", feito:()=>items.some(i=>i.obs==="Importado do extrato"), ir:()=>abrirImport()}
 ];
 const passosPulados = () => (me && me.user_metadata && Array.isArray(me.user_metadata.passos_pulados)) ? me.user_metadata.passos_pulados : [];

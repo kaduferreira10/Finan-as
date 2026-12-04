@@ -26,9 +26,9 @@ test("primeiros passos se marcam sozinhos e levam às telas", async () => {
   const d = dadosExemplo(); d.tables.orcamentos = [{categoria:"Mercado", limite:700}];
   const {page, erros, fechar} = await abrir(d);
   assert.ok(await page.isVisible("#welcome"));
-  assert.equal(await texto(page, "#passosCont"), "4 de 7");          // ganho, gasto, orçamento e plano já feitos
+  assert.equal(await texto(page, "#passosCont"), "4 de 8");          // ganho, gasto, orçamento e plano já feitos
   const ok = await page.$$eval("#passosList .passo", x => x.map(p => p.classList.contains("ok")));
-  assert.deepEqual(ok, [true, true, false, true, false, true, false]);
+  assert.deepEqual(ok, [true, true, false, true, false, true, false, false]);
   await page.click('[data-passo="cartao"]'); assert.ok(await page.isVisible("#crOverlay"));
   await page.click("#crCancel"); await page.click("#tabs [data-v=ini]");
   await page.click("#welcomeOk"); assert.equal(await page.isVisible("#welcome"), false);
@@ -38,16 +38,16 @@ test("primeiros passos se marcam sozinhos e levam às telas", async () => {
 test("pular um passo guarda na conta; desfazer volta", async () => {
   const {page, erros, fechar} = await abrir(dadosExemplo());
   await page.click('[data-pular="cartao"]'); await page.waitForTimeout(200);
-  assert.match(await texto(page, "#passosCont"), /3 de 7 · 1 pulado/);
+  assert.match(await texto(page, "#passosCont"), /3 de 8 · 1 pulado/);
   assert.match(await texto(page, '#passosList .passo.pul'), /Cadastre seu cartão de crédito\s*Pulado/);
   assert.ok((await ops(page)).some(o => o[0] === "updateUser" && JSON.stringify(o[1].data.passos_pulados) === '["cartao"]'));
   await page.click('[data-despular="cartao"]'); await page.waitForTimeout(200);
-  assert.equal(await texto(page, "#passosCont"), "3 de 7");
+  assert.equal(await texto(page, "#passosCont"), "3 de 8");
   assert.deepEqual(erros, []); await fechar();
 });
 
 test("com tudo feito ou pulado, a lista some sozinha", async () => {
-  const d = dadosExemplo(); d.user.user_metadata.passos_pulados = ["fixo", "orc", "cartao", "extrato"];
+  const d = dadosExemplo(); d.user.user_metadata.passos_pulados = ["fixo", "orc", "cartao", "avisos", "extrato"];
   const {page, fechar} = await abrir(d);
   assert.equal(await page.isVisible("#welcome"), false);
   await fechar();

@@ -21,6 +21,7 @@ async function loadAll(){
   loadOrcs();
   loadContas();
   loadPlanos();
+  loadNotifPrefs();
   executarAtalho();
   setTimeout(retroAutomatica, 1500);
 }
@@ -122,6 +123,7 @@ $("loginForm").addEventListener("submit", async e=>{
 });
 async function doLogout(){
   if(modoDemo){ sairDemo(); return; }
+  await esquecerAparelho();
   const btn = $("logout"); btn.disabled = true;
   try{ await sb.auth.signOut({scope:"local"}); }catch(e){}
   try{ Object.keys(localStorage).filter(k=>k.startsWith("sb-")).forEach(k=>localStorage.removeItem(k)); }catch(e){}
