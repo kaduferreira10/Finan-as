@@ -128,3 +128,33 @@ test("notificações: desligar só guarda a preferência, sem pedir permissão",
   assert.equal(o.find(x => x[1] === "notif_prefs")[2].ativo, false);
   await fechar();
 });
+
+test("convite: aparece uma vez para quem não configurou; 'Ligar avisos' abre a configuração", async () => {
+  const seed = dadosExemplo(); seed.__convite = true;
+  const {page, erros, fechar} = await abrir(seed);
+  await simularPush(page); await page.evaluate(() => convidarNotif()); await page.waitForTimeout(2300);
+  assert.ok(await page.isVisible("#nvOverlay"));
+  assert.match(await texto(page, ".nvexemplo"), /vence 27\/11/);
+  await page.click("#nvLigar");
+  await page.waitForTimeout(200);
+  assert.ok(!(await page.isVisible("#nvOverlay")));
+  assert.ok(await page.isVisible("#ntOverlay"));
+  assert.equal(await page.evaluate(() => localStorage.getItem("notif-convite-u1")), "1");
+  assert.deepEqual(erros, []);
+  await fechar();
+});
+
+test("convite: não aparece para quem já configurou; 'Agora não' guarda a escolha", async () => {
+  const seed = dadosExemplo(); seed.__convite = true; seed.tables.notif_prefs = [{user_id:"u1", ativo:false, hora:9, antecedencia:1}];
+  let r = await abrir(seed);
+  await simularPush(r.page); await r.page.evaluate(() => loadNotifPrefs()); await r.page.waitForTimeout(2300);
+  assert.ok(!(await r.page.isVisible("#nvOverlay")));
+  await r.fechar();
+  const seed2 = dadosExemplo(); seed2.__convite = true;
+  r = await abrir(seed2);
+  await simularPush(r.page); await r.page.evaluate(() => convidarNotif()); await r.page.waitForTimeout(2300);
+  await r.page.click("#nvDepois");
+  assert.ok(!(await r.page.isVisible("#nvOverlay")));
+  assert.equal(await r.page.evaluate(() => localStorage.getItem("notif-convite-u1")), "1");
+  await r.fechar();
+});
