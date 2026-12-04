@@ -289,14 +289,14 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeForm(); $("
 function showView(v){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
   curView = v;
-  ["ini","mes","con","pla","rel","cat","fix"].forEach(k=>$("v-"+k).classList.toggle("on", v===k));
+  ["ini","mes","con","pla","rel","cat","fix","orc"].forEach(k=>$("v-"+k).classList.toggle("on", v===k));
   $("addBtn").style.display = (v==="ini"||v==="mes"||v==="con"||v==="pla"||v==="fix")?"":"none";
   $("addBtn").textContent = v==="con" ? "+ Conta" : v==="pla" ? "+ Plano" : v==="fix" ? "+ Fixo" : "+ Lançamento";
   window.scrollTo(0,0);
   esconderTip();
   if(v==="ini" && items.length) renderInicio();
   if(v==="rel") renderReport();
-  if(v==="cat") renderOrcMgr();
+  if(v==="orc") renderOrcMgr();
   if(v==="fix") renderFixos();
 }
 $("tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) showView(b.dataset.v); });
@@ -352,13 +352,17 @@ $("fxDel").onclick = ()=>$("fxConfirm").classList.add("open");
 $("fxConfNo").onclick = ()=>$("fxConfirm").classList.remove("open");
 $("fxConfYes").onclick = excluirFixo;
 $("fxOverlay").addEventListener("click", e=>{ if(e.target.id==="fxOverlay") fecharFixo(); });
-$("goOrc").onclick = ()=>{ showView("cat"); setTimeout(()=>$("orcPanel").scrollIntoView({behavior:"smooth", block:"start"}), 50); };
+$("goOrc").onclick = ()=>showView("orc");
+$("orcBtn").onclick = ()=>showView("orc");
+$("catGoOrc").onclick = ()=>showView("orc");
 $("orcList").addEventListener("input", e=>{ if(e.target.matches("input[data-orc]")) orcMudou(e.target); });
 $("orcList").addEventListener("change", e=>{ const i = e.target.closest("input[data-orc]"); if(i) salvarOrc(i); });   // saiu do campo: salva também
 $("orcList").addEventListener("click", e=>{ const b = e.target.closest("[data-salvar]"); if(b) salvarOrc(b.closest(".orow").querySelector("input[data-orc]")); });
 $("orcList").addEventListener("pointerdown", e=>{ if(e.target.closest("[data-salvar]")) e.preventDefault(); });   // não tira o foco antes do clique
 $("orcList").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches("input[data-orc]")){ e.preventDefault(); salvarOrc(e.target); e.target.blur(); } });
-$("iniOrc").addEventListener("click", irParaMesAtual);
+$("iniOrc").addEventListener("click", e=>{
+  if(e.target.id==="orcX"){ try{ localStorage.setItem("orc-dica-" + me.id, "1"); }catch(_){} $("iniOrc").style.display = "none"; return; }
+  showView("orc"); });
 $("goCats").onclick = ()=>{ closeForm(); showView("cat"); };
 $("yprev").onclick = ()=>{ year--; renderReport(); };
 $("ynext").onclick = ()=>{ year++; renderReport(); };

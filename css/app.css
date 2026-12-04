@@ -534,3 +534,18 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .nvexemplo img{width:34px;height:34px;border-radius:8px;flex:none}
 .nvexemplo b{display:block;font-size:14px}
 .nvexemplo div>span{display:block;font-size:13px;color:var(--muted)}
+/* orçamentos */
+.obar{display:block;height:5px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:5px}
+.obar:empty{display:none}
+.obar b{display:block;height:100%;border-radius:999px;transition:width .4s}
+.obar.grande{height:8px;margin:10px 0 8px}
+.orctopo .lbl{font-size:12px;color:var(--muted)}
+.orcnum{font-size:15px;color:var(--muted);margin-top:2px}
+.orcnum b{font-size:24px;color:var(--ink);font-weight:700;margin-right:4px}
+.orcsub{font-size:13px;color:var(--muted)}
+.orcvazio{font-size:14px;line-height:1.5}
+.orcatalho .lnk{text-align:left;font-size:14px;line-height:1.45;width:100%}
+.orcir{display:inline-block;font-weight:600;text-decoration:underline;margin-left:2px}
+.orcini{position:relative}
+.orcx{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px;cursor:pointer}
+.orcini:has(.orcx){padding-right:36px}

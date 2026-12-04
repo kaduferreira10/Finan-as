@@ -1,7 +1,7 @@
 // Salduu+ — service worker
 // Sempre tenta buscar a versão mais nova na internet; usa a cópia guardada só se estiver sem conexão.
 // Os dados (Supabase) nunca passam por aqui.
-const CACHE = "salduu-v8";
+const CACHE = "salduu-v9";
 const ARQUIVOS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./badge-96.png", "./css/app.css",
   "./js/base.js", "./js/importar.js", "./js/cartoes.js", "./js/lancamentos.js", "./js/relatorios.js", "./js/formulario.js", "./js/contas.js", "./js/inicio.js", "./js/temas.js", "./js/planos.js", "./js/diagnostico.js", "./js/retrospectiva.js", "./js/demo.js", "./js/notificacoes.js", "./js/sessao.js"];
 

@@ -64,13 +64,36 @@ function renderOrcMgr(){
   const box = $("orcList"); if(!box) return;
   const list = catsFor("saida").slice();
   Object.keys(orcs).forEach(c=>{ if(!list.includes(c)) list.push(c); });
+  list.sort((a,b)=>(orcs[b]?1:0)-(orcs[a]?1:0));   // as que têm limite primeiro
   const mk = monthKey(new Date());
   const gasto = {}; items.forEach(i=>{ if(i.tipo==="saida" && (i.data||"").startsWith(mk)) gasto[i.categoria] = (gasto[i.categoria]||0)+i.valor; });
+  orcGasto = gasto; renderOrcTopo();
   box.innerHTML = list.map(c=>{ const info = gasto[c] ? `gasto este mês: ${brl(gasto[c])}` : "sem gasto este mês";
-    return `<div class="orow"><span>${esc(c)}<small data-info="${esc(info)}">${info}</small></span>
+    return `<div class="orow" data-cat="${esc(c)}"><span>${esc(c)}<small data-info="${esc(info)}">${info}</small><i class="obar">${barraOrc(c)}</i></span>
     <input inputmode="decimal" enterkeyhint="done" placeholder="Sem limite" data-orc="${esc(c)}" value="${orcs[c] ? vBR(orcs[c]) : ""}" aria-label="Limite por mês para ${esc(c)}">
     <button type="button" class="orcok" data-salvar aria-label="Salvar orçamento de ${esc(c)}">Salvar</button></div>`; }).join("");
 }
+let orcGasto = {};
+// barra de uso da categoria (só quando tem limite)
+function barraOrc(c){
+  if(!orcs[c]) return "";
+  const r = (orcGasto[c]||0)/orcs[c], cor = r>1 ? "var(--out)" : r>=ORC_PERTO ? "var(--n2)" : "var(--in)";
+  return `<b style="width:${Math.min(100, r*100).toFixed(1)}%;background:${cor}"></b>`;
+}
+// resumo no topo da tela de Orçamentos
+function renderOrcTopo(){
+  const t = $("orcTopo"); if(!t) return;
+  const cats = Object.keys(orcs);
+  if(!cats.length){ t.innerHTML = `<div class="orcvazio">🎯 <b>Dê um teto para os seus gastos.</b><br>Escolha uma categoria abaixo e digite o máximo que quer gastar nela por mês. O Salduu+ mostra quanto já foi e avisa quando estiver perto do limite.</div>`; return; }
+  const lim = cats.reduce((s,c)=>s+orcs[c],0), usado = cats.reduce((s,c)=>s+(orcGasto[c]||0),0);
+  const sit = situacaoOrc(orcGasto), r = usado/lim, cor = r>1 ? "var(--out)" : r>=ORC_PERTO ? "var(--n2)" : "var(--in)";
+  const msg = sit.passou.length ? `<span class="neg">${sit.passou.length} ${plural(sit.passou.length,"categoria passou","categorias passaram")} do limite</span>`
+    : sit.perto.length ? `${sit.perto.length} ${plural(sit.perto.length,"categoria está","categorias estão")} perto do limite` : "Tudo dentro do limite ✓";
+  t.innerHTML = `<div class="lbl">Usado este mês</div><div class="orcnum"><b>${brl(usado)}</b> de ${brl(lim)}</div>
+    <span class="obar grande"><b style="width:${Math.min(100, r*100).toFixed(1)}%;background:${cor}"></b></span>
+    <div class="orcsub">${msg} · ${cats.length} ${plural(cats.length,"categoria","categorias")} com limite · ${usado<=lim ? "resta " + brl(lim-usado) : "passou " + brl(usado-lim)}</div>`;
+}
+function atualizarBarra(c){ const row = document.querySelector(`.orow[data-cat="${CSS.escape(c)}"] .obar`); if(row) row.innerHTML = barraOrc(c); renderOrcTopo(); }
 // mostra o botão "Salvar" só quando o valor digitado é diferente do que está salvo
 function orcMudou(inp){
   const c = inp.dataset.orc, txt = inp.value.trim(), v = txt ? parseValor(txt) : 0;
@@ -90,10 +113,10 @@ async function salvarOrc(inp){
   try{
     if(v>0){
       const {error} = await sb.from("orcamentos").upsert({categoria:c, limite:v, user_id:me.id}, {onConflict:"user_id,categoria"});
-      if(error) throw error; orcs[c] = v; inp.value = vBR(v); orcSalvo(inp, `✓ Salvo: até ${brl(v)} por mês`);
+      if(error) throw error; orcs[c] = v; inp.value = vBR(v); orcSalvo(inp, `✓ Salvo: até ${brl(v)} por mês`); atualizarBarra(c);
     } else {
       const {error} = await sb.from("orcamentos").delete().eq("categoria", c);
-      if(error) throw error; delete orcs[c]; orcSalvo(inp, "✓ Salvo: sem limite");
+      if(error) throw error; delete orcs[c]; orcSalvo(inp, "✓ Salvo: sem limite"); atualizarBarra(c);
     }
     render();
   }catch(err){ toast("Não foi possível salvar o orçamento. Tente de novo."); inp.value = orcs[c] ? vBR(orcs[c]) : ""; orcMudou(inp); }

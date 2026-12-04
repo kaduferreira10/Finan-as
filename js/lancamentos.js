@@ -259,7 +259,7 @@ const PASSOS = [
   {k:"ganho", t:"Lance seu salário ou um ganho", d:"Toque em + Lançamento e escolha Entrada.", feito:()=>items.some(ehGanho), ir:()=>{ openForm(); setTipo("entrada"); }},
   {k:"gasto", t:"Lance um gasto e diga se foi necessário", d:"Muito, pouco ou não necessário: é o que mostra onde cortar.", feito:()=>items.some(i=>i.tipo==="saida"), ir:()=>openForm()},
   {k:"fixo", t:"Marque o que se repete todo mês", d:"Salário, aluguel, assinaturas entram sozinhos.", feito:()=>recs.length>0, ir:()=>showView("fix")},
-  {k:"orc", t:"Defina um orçamento", d:"Ex.: Mercado até R$ 800 por mês.", feito:()=>Object.keys(orcs).length>0, ir:()=>{ showView("cat"); setTimeout(()=>$("orcPanel").scrollIntoView({behavior:"smooth"}), 50); }},
+  {k:"orc", t:"Defina um orçamento", d:"Ex.: Mercado até R$ 800 por mês.", feito:()=>Object.keys(orcs).length>0, ir:()=>showView("orc")},
   {k:"cartao", t:"Cadastre seu cartão de crédito", d:"Acompanhe a fatura e as compras parceladas.", feito:()=>cartoes.length>0, ir:()=>{ showView("con"); abrirCartao(null); }},
   {k:"plano", t:"Crie um plano", d:"Uma viagem, uma reserva, uma compra…", feito:()=>planos.length>0, ir:()=>{ showView("pla"); openPlano(); }},
   {k:"avisos", t:"Ative os avisos de contas a vencer", d:"Escolha o horário e receba um aviso no celular.", feito:()=>!!(notifPrefs && notifPrefs.ativo), ir:()=>abrirNotificacoes()},
