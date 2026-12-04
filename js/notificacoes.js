@@ -10,9 +10,27 @@ const mesmaChave = (a, b) => a && b && a.byteLength === b.byteLength && new Uint
 
 async function loadNotifPrefs(){
   const {data, error} = await sb.from("notif_prefs").select("ativo,hora,antecedencia").maybeSingle();
-  if(!error) notifPrefs = data || null;
+  if(!error){ notifPrefs = data || null; if(!notifPrefs) convidarNotif(); }
   renderWelcome();
 }
+// convite (uma vez por aparelho) para quem ainda não configurou os avisos; espera as outras telas fecharem
+const chaveConvite = () => "notif-convite-" + (me && me.id);
+let conviteTimer = null;
+function convidarNotif(){
+  if(modoDemo || !me || conviteTimer) return;
+  try{ if(localStorage.getItem(chaveConvite())) return; }catch(_){ return; }
+  if("Notification" in window && Notification.permission === "denied") return;
+  let tentativas = 0;
+  conviteTimer = setInterval(() => {
+    if(++tentativas > 180 || !me || modoDemo || notifPrefs){ clearInterval(conviteTimer); conviteTimer = null; return; }
+    if(tentativas < 2 || document.querySelector(".screen.open, .overlay.open")) return;   // espera o nome, a retrospectiva etc.
+    clearInterval(conviteTimer); conviteTimer = null;
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    $("nvExData").textContent = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+    $("nvOverlay").classList.add("open");
+  }, 1000);
+}
+function fecharConvite(){ try{ localStorage.setItem(chaveConvite(), "1"); }catch(_){} $("nvOverlay").classList.remove("open"); }
 async function inscricaoAtual(){
   if(!suportaPush()) return null;
   const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
@@ -108,4 +126,6 @@ $("ntForm").addEventListener("submit", salvarNotificacoes);
 $("ntAtivo").addEventListener("change", ntCampos);
 $("ntCancel").onclick = fecharNotificacoes;
 $("ntTeste").onclick = enviarTeste;
+$("nvDepois").onclick = fecharConvite;
+$("nvLigar").onclick = () => { fecharConvite(); abrirNotificacoes(); };
 $("ntOverlay").addEventListener("click", e => { if(e.target.id === "ntOverlay") fecharNotificacoes(); });

@@ -6,7 +6,7 @@ after(encerrar);
 
 test("Ver demonstração abre o app com dados de exemplo e não grava nada no Supabase", async () => {
   const {page, erros, fechar} = await abrir({user:null}, [2026, 11, 20, 10]);
-  await page.click("#demoBtn"); await page.waitForTimeout(800);
+  await page.click("#demoBtn"); await page.waitForSelector("#demoBar", {state:"visible"}); await page.waitForFunction(() => /4\.850/.test(document.getElementById("iniIn").textContent));
   assert.ok(await page.isVisible("#demoBar"));
   assert.equal(await texto(page, "#helloTxt"), "Bom dia, Visitante");
   assert.match(await texto(page, "#iniIn"), /R\$ 4\.850,00/);           // salário + freela do mês
@@ -14,10 +14,10 @@ test("Ver demonstração abre o app com dados de exemplo e não grava nada no Su
   await page.click("#tabs [data-v=con]"); assert.equal(await page.$$eval("#cardList .crd", x => x.length), 1);
   await page.click("#tabs [data-v=pla]"); assert.equal(await page.$$eval("#pDoneList .plano", x => x.length), 1);
   await page.click("#tabs [data-v=mes]"); await page.click("#addBtn");
-  await page.fill("#valor", "12"); await page.fill("#descricao", "Teste demo"); await page.click("#saveBtn"); await page.waitForTimeout(200);
+  await page.fill("#valor", "12"); await page.fill("#descricao", "Teste demo"); await page.click("#saveBtn"); await page.waitForFunction(() => /Teste demo/.test(document.getElementById("list").textContent));
   assert.match(await texto(page, "#list"), /Teste demo/);
   assert.deepEqual(await ops(page), [], "nada pode ir para o Supabase simulado");
-  await page.click("#demoSair"); await page.waitForTimeout(800);
+  await page.click("#demoSair"); await page.waitForSelector("#login", {state:"visible"});
   assert.ok(await page.isVisible("#login"));
   assert.deepEqual(erros, []); await fechar();
 });

@@ -526,3 +526,11 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .swatches button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:10px 4px 8px;font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
 .swatches button i{width:28px;height:28px;border-radius:50%;display:block}
 .swatches button.on{border:2px solid var(--ink);font-weight:600}
+/* convite para ligar os avisos */
+.nvsheet{text-align:center}
+.nvsheet p{color:var(--muted);margin:6px 0 14px;line-height:1.45}
+.nvicone{font-size:40px;line-height:1;margin:4px 0 8px}
+.nvexemplo{display:flex;gap:10px;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.nvexemplo img{width:34px;height:34px;border-radius:8px;flex:none}
+.nvexemplo b{display:block;font-size:14px}
+.nvexemplo div>span{display:block;font-size:13px;color:var(--muted)}
