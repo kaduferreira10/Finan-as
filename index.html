@@ -113,6 +113,7 @@
         <button type="button" role="menuitem" id="catBtn">Categorias</button>
         <button type="button" role="menuitem" id="fixBtn">Lançamentos fixos</button>
         <button type="button" role="menuitem" id="impBtn">Importar extrato</button>
+        <button type="button" role="menuitem" id="notifBtn">Notificações</button>
         <button type="button" role="menuitem" id="themeBtn">Tema</button>
         <button type="button" role="menuitem" id="installBtn" style="display:none">Instalar app</button>
         <a role="menuitem" id="helpLink" target="_blank" rel="noopener">Ajuda</a>
@@ -651,6 +652,29 @@
   </form>
 </div>
 
+<div class="overlay" id="ntOverlay">
+  <form class="sheet" id="ntForm" autocomplete="off">
+    <h3>🔔 Avisos de contas a vencer</h3>
+    <label class="chk ntchave"><input type="checkbox" id="ntAtivo"> <span>Avisar sobre contas e faturas a vencer</span></label>
+    <div id="ntCampos">
+      <div class="two">
+        <div class="field"><label for="ntHora">Horário do aviso</label><select id="ntHora"></select></div>
+        <div class="field"><label for="ntAnt">Quando avisar</label><select id="ntAnt">
+          <option value="0">No dia do vencimento</option><option value="1">1 dia antes</option><option value="3">3 dias antes</option></select></div>
+      </div>
+      <div class="hint">Um aviso por dia, no horário escolhido, juntando as contas, as faturas do cartão e o que estiver atrasado.</div>
+    </div>
+    <div class="ntestado" id="ntEstado"></div>
+    <div class="okmsg" id="ntMsg"></div>
+    <div class="err" id="ntErr"></div>
+    <button type="button" class="btn ghost" id="ntTeste" style="display:none;width:100%;margin-top:8px">Enviar um aviso de teste</button>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="ntCancel">Fechar</button>
+      <button type="submit" class="btn primary" id="ntSalvar">Salvar</button>
+    </div>
+  </form>
+</div>
+
 <div class="overlay" id="rtOverlay">
   <div class="sheet rtsheet" role="dialog" aria-labelledby="rtTitulo">
     <div class="month rtnav"><button type="button" id="rtPrev" aria-label="Mês anterior">‹</button><span id="rtMes"></span><button type="button" id="rtNext" aria-label="Próximo mês">›</button></div>
@@ -752,6 +776,7 @@
 <script src="js/diagnostico.js"></script>
 <script src="js/retrospectiva.js"></script>
 <script src="js/demo.js"></script>
+<script src="js/notificacoes.js"></script>
 <script src="js/sessao.js"></script>
 </body>
 </html>
