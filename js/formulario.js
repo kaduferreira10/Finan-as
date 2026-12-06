@@ -165,6 +165,13 @@ async function save(e){
     if(error) throw error;
     let row = norm(data);
     if(editing) items = items.map(i=>i.id===row.id?row:i); else items.push(row);
+    if(editing){   // saída de uma conta paga: a conta acompanha valor e categoria
+      const conta = contas.find(c=>c.lancamentoId===row.id);
+      if(conta && (conta.valor !== row.valor || conta.categoria !== row.categoria)){
+        const r3 = await sb.from("contas").update({valor:row.valor, categoria:row.categoria, necessidade:row.necessidade||conta.necessidade}).eq("id", conta.id).select();
+        if(!r3.error && r3.data) upsertLocal(r3.data);
+      }
+    }
     if(novoRec) recs.push(normRec(novoRec));
     const compFalhou = compArquivo ? !(await enviarComprovante(row, compArquivo)) : false;
     const d = new Date(body.data+"T12:00"); cur = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -248,6 +255,7 @@ async function del(){
     if(error) throw error;
     const apagado = editing;
     items = items.filter(i=>i.id!==id);
+    planos.forEach(p=>{ if(p.lancamentoId===id) p.lancamentoId = null; });   // o banco também solta o vínculo
     closeForm(); render(); renderCartoes();
     toast(apagado.recorrenteId ? "Lançamento excluído só deste mês" : "Lançamento excluído", ligado ? null : {rotulo:"Desfazer", fn:()=>{ apagado._volta = true; desfazerExclusao(apagado); }});
     if(apagado.comprovante) setTimeout(()=>{ if(!apagado._volta) sb.storage.from("comprovantes").remove([apagado.comprovante]); }, ligado ? 0 : 7000);

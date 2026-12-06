@@ -16,7 +16,7 @@ async function abrir(seed = {}, hoje = [2026, 10, 26, 10], opcoes = {}){
   const page = await ctx.newPage();
   const erros = [];
   page.on("pageerror", e => erros.push(e.message));
-  await page.route(/supabase-js@/, r => r.fulfill({path:MOCK, contentType:"application/javascript"}));
+  await page.route(/supabase-js[@-]/, r => r.fulfill({path:MOCK, contentType:"application/javascript"}));
   await page.route(/fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare/, r => r.abort());
   await page.addInitScript(([seed, hoje, ls]) => {
     window.__SEED = seed;

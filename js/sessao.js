@@ -6,11 +6,14 @@ function norm(r){
     recorrenteId:r.recorrente_id||null, recorrenteMes:r.recorrente_mes||null,
     cartaoId:r.cartao_id||null, parcela:r.parcela||null, parcelas:r.parcelas||null, grupo:r.grupo||null, comprovante:r.comprovante||null};
 }
+let sessaoAtual = 0;   // muda a cada login/logout; carregamentos de uma sessão antiga são descartados
 async function loadAll(){
+  const minha = sessaoAtual;
   showNotice("Carregando seus lançamentos…");
   const all = []; const page = 1000;
   for(let from=0;;from+=page){
     const {data, error} = await sb.from("lancamentos").select("*").order("data").range(from, from+page-1);
+    if(minha !== sessaoAtual) return;
     if(error){ showNotice("Não foi possível carregar os dados. Verifique a internet e recarregue a página."); return; }
     all.push(...data); if(data.length<page) break;
   }
@@ -81,7 +84,8 @@ function renderHello(){
   $("hello").style.display = me ? "" : "none";
 }
 setInterval(renderHello, 60000);
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) renderHello(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) return; renderHello();
+  if(me && loaded && !modoDemo && recs.length){ gerarFixos(); render(); } });
 let nomeEditando = false;
 function abrirNome(editar){
   nomeEditando = !!editar;
@@ -94,6 +98,7 @@ function abrirNome(editar){
 }
 async function onSession(session){
   me = session ? session.user : null;
+  sessaoAtual++; notifPrefs = null;
   loaded = false; contas = []; prevs = {}; orcs = {}; recs = []; cartoes = []; fatPagas = new Set(); contasLoaded = false; contasOk = true; planos = []; planosLoaded = false; planosOk = true;
   if(!me){ items=[]; custom={saida:[],entrada:[]}; render(); renderMgr(); renderHello(); acesso = {ativo:true, testeAte:null}; renderTrial(); showScreen("login"); return; }
   $("who").textContent = me.email;

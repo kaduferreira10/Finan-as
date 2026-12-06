@@ -10,6 +10,7 @@ function numBR(s){
   if(!s) return NaN;
   let neg = /^\(.*\)$/.test(s) || /-$/.test(s); s = s.replace(/[()]/g,"").replace(/-$/,"");
   if(/,\d{1,2}$/.test(s)) s = s.replace(/\./g,"").replace(",",".");      // 1.234,56
+  else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,"");        // 1.234 (milhar, sem centavos)
   else s = s.replace(/,/g,"");                                            // 1,234.56
   const n = parseFloat(s); return neg ? -Math.abs(n) : n;
 }
@@ -22,7 +23,7 @@ function dataISO(s){
 function parseOFX(t){
   const out = [], blocos = t.split(/<STMTTRN>/i).slice(1);
   const tag = (b, n) => { const m = b.match(new RegExp("<"+n+">([^<\\r\\n]*)","i")); return m ? m[1].trim() : ""; };
-  blocos.forEach(b=>{ const valor = numBR(tag(b,"TRNAMT").replace(",", ".")), data = dataISO(tag(b,"DTPOSTED"));
+  blocos.forEach(b=>{ const bruto = tag(b,"TRNAMT"), valor = /^[-+]?\d+\.\d+$/.test(bruto) ? parseFloat(bruto) : numBR(bruto), data = dataISO(tag(b,"DTPOSTED"));
     const desc = tag(b,"MEMO") || tag(b,"NAME") || "Lançamento importado";
     if(data && isFinite(valor) && valor!==0) out.push({data, valor, desc}); });
   return out;
