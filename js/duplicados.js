@@ -29,6 +29,13 @@ function contaPagaNoMes(fixo, mk){
   return contas.find(c => c.paga && c.lancamentoId && (c.pagaEm || c.vencimento || "").slice(0, 7) === mk && parecido(c, fixo));
 }
 
+// lançamento manual igual a um que já existe (o extrato importado e as parcelas do cartão têm controle próprio)
+function lancamentoRepetido(novo){
+  const t = new Date(novo.data + "T12:00").getTime(), chave = palavraChave(novo.descricao);
+  return items.find(i => i.tipo === novo.tipo && Math.abs(i.valor - novo.valor) < 0.005 && !(i.parcelas > 1)
+    && Math.abs(new Date(i.data + "T12:00").getTime() - t) <= 3 * 864e5
+    && (i.categoria === novo.categoria || (chave && palavraChave(i.descricao) === chave)));
+}
 // pergunta com botões; devolve a chave do botão escolhido (ou null ao fechar)
 function perguntar(titulo, texto, botoes){
   return new Promise(res => {

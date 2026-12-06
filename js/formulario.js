@@ -111,6 +111,16 @@ async function save(e){
   const cdSel = formTipo==="saida" ? cartaoDe($("pgForma").value) : null;
   body.cartao_id = cdSel ? cdSel.id : null;
   const nParc = cdSel && !editing ? (+$("parcN").value || 1) : 1;
+  // lançamento repetido? (mesmo valor, até 3 dias de diferença, mesma categoria ou mesmo nome)
+  if(!editing && nParc === 1){
+    const dup = lancamentoRepetido(body);
+    if(dup){
+      const r = await perguntar("Parece repetido",
+        `Em ${dm(dup.data)} você já lançou <b>${nomeGasto(dup)} — ${brl(dup.valor)}</b>${dup.tipo === "entrada" ? " (entrada)" : ""}. Lançar mesmo assim?`,
+        [{k:"nao", t:"Não, cancelar", primario:true}, {k:"sim", t:"É outro, lançar"}]);
+      if(r !== "sim") return;
+    }
+  }
   if(nParc > 1){
     $("saveBtn").disabled = true;
     try{

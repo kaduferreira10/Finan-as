@@ -22,7 +22,7 @@ test("Repetir todo mês cria o fixo e o primeiro lançamento", async () => {
   const {page, erros, fechar} = await abrir(dadosExemplo());
   await page.click("#menuBtn"); await page.click("#fixBtn"); await page.click("#addBtn");
   assert.ok(await page.isChecked("#repetir"));
-  await page.click('#form [data-t="entrada"]'); await page.fill("#valor", "4500"); await page.fill("#data", "2026-11-05"); await page.click("#saveBtn"); await page.waitForTimeout(200);
+  await page.click('#form [data-t="entrada"]'); await page.fill("#valor", "4700"); await page.fill("#data", "2026-11-05"); await page.click("#saveBtn"); await page.waitForTimeout(200);
   const o = await ops(page);
   const rec = o.find(x => x[0] === "insert" && x[1] === "recorrentes")[2];
   assert.equal(rec.dia, 5); assert.equal(rec.inicio, "2026-11");

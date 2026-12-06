@@ -64,3 +64,25 @@ test("fixo não entra de novo no mês em que a conta parecida já foi paga", asy
   assert.deepEqual(o.find(x => x[0] === "update" && x[1] === "recorrentes")[2], {pulados:["2026-11"]});
   assert.deepEqual(erros, []); await fechar();
 });
+
+test("lançamento repetido: mesmo valor e categoria em até 3 dias pergunta antes de salvar", async () => {
+  const {page, erros, fechar} = await abrir(base());
+  await page.click("#tabs [data-v=mes]");
+  // já existe Mercado R$ 140 em 23/11
+  await page.click("#addBtn"); await page.fill("#valor", "140"); await page.fill("#data", "2026-11-25");
+  await page.selectOption("#categoria", "Mercado"); await page.click("#saveBtn");
+  await page.waitForSelector("#askOverlay.open");
+  assert.match(await texto(page, "#askTexto"), /Em 23\/11 você já lançou Mercado — R\$ 140,00/);
+  await page.click("#askBotoes >> text=Não, cancelar");
+  assert.ok(!(await ops(page)).some(o => o[0] === "insert" && o[1] === "lancamentos"), "cancelar não salva");
+  assert.ok(await page.isVisible("#overlay"), "o formulário continua aberto");
+  await page.click("#saveBtn"); await page.waitForSelector("#askOverlay.open");
+  await page.click("#askBotoes >> text=É outro, lançar");
+  await page.waitForFunction(() => window.__ops.some(o => o[0] === "insert" && o[1] === "lancamentos"));
+  // valor diferente não pergunta
+  await page.click("#addBtn"); await page.fill("#valor", "139"); await page.fill("#data", "2026-11-25");
+  await page.selectOption("#categoria", "Mercado"); await page.click("#saveBtn");
+  await page.waitForFunction(() => window.__ops.filter(o => o[0] === "insert" && o[1] === "lancamentos").length === 2);
+  assert.equal(await page.isVisible("#askOverlay"), false);
+  assert.deepEqual(erros, []); await fechar();
+});
