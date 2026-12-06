@@ -10,10 +10,11 @@ function atualizarRepHint(){
 }
 const diaNoMes = (mk, dia) => { const [y,m] = mk.split("-").map(Number); return Math.min(dia, new Date(y, m, 0).getDate()); };
 function addMesMk(mk, n){ const [y,m] = mk.split("-").map(Number); const d = new Date(y, m-1+n, 1); return monthKey(d); }
-async function loadRecs(){
+async function loadRecs(esperar){
   const {data, error} = await sb.from("recorrentes").select("*").order("criado_em");
   if(error) return;
   recs = data.map(normRec);
+  try{ await esperar; }catch(_){}
   await gerarFixos();
   renderFixos();
 }
@@ -23,17 +24,20 @@ async function gerarFixos(){
   if(gerando) return; gerando = true;
   try{
     const hoje = new Date(), mkHoje = monthKey(hoje), limite = addMesMk(mkHoje, -11);
-    const novos = [];
+    const novos = [], cobertos = [];
     recs.filter(r=>r.ativo).forEach(r=>{
       for(let mk = r.inicio < limite ? limite : r.inicio; mk <= mkHoje; mk = addMesMk(mk, 1)){
         const dia = diaNoMes(mk, r.dia);
         if(mk===mkHoje && hoje.getDate() < dia) break;
         if(r.pulados.includes(mk)) continue;
         if(items.some(i=>i.recorrenteId===r.id && i.recorrenteMes===mk)) continue;
+        if(r.tipo==="saida" && contaPagaNoMes(r, mk)){ cobertos.push([r, mk]); continue; }   // já pago pela aba Contas
         novos.push({tipo:r.tipo, valor:r.valor, data:`${mk}-${pad(dia)}`, descricao:r.descricao||null, categoria:r.categoria,
           necessidade:r.tipo==="saida" ? (r.necessidade||"muito") : null, recorrente_id:r.id, recorrente_mes:mk});
       }
     });
+    for(const [r, mk] of cobertos) await pularMesFixo(r.id, mk);
+    if(cobertos.length) toast(`🔁 ${cobertos[0][0].descricao || cobertos[0][0].categoria} não entrou de novo: já foi pago pela aba Contas`);
     if(!novos.length) return;
     let criados = 0;
     for(const n of novos){

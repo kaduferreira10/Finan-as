@@ -84,7 +84,7 @@ function openForm(item){
   $("repHint").textContent = item && item.recorrenteId ? "🔁 Este é um lançamento fixo. Mudanças aqui valem só para este mês; para mudar os próximos meses, use Menu → Lançamentos fixos." : "";
   atualizarRepHint();
   $("overlay").classList.add("open");
-  if(!item) setTimeout(()=>$("valor").focus(),50);
+  if(!item) setTimeout(()=>focarSeLivre("valor"),50);
 }
 function closeForm(){ $("overlay").classList.remove("open"); editing=null; }
 
@@ -111,6 +111,16 @@ async function save(e){
   const cdSel = formTipo==="saida" ? cartaoDe($("pgForma").value) : null;
   body.cartao_id = cdSel ? cdSel.id : null;
   const nParc = cdSel && !editing ? (+$("parcN").value || 1) : 1;
+  // lançamento repetido? (mesmo valor, até 3 dias de diferença, mesma categoria ou mesmo nome)
+  if(!editing && nParc === 1){
+    const dup = lancamentoRepetido(body);
+    if(dup){
+      const r = await perguntar("Parece repetido",
+        `Em ${dm(dup.data)} você já lançou <b>${nomeGasto(dup)} — ${brl(dup.valor)}</b>${dup.tipo === "entrada" ? " (entrada)" : ""}. Lançar mesmo assim?`,
+        [{k:"nao", t:"Não, cancelar", primario:true}, {k:"sim", t:"É outro, lançar"}]);
+      if(r !== "sim") return;
+    }
+  }
   if(nParc > 1){
     $("saveBtn").disabled = true;
     try{
@@ -130,10 +140,21 @@ async function save(e){
     finally{ $("saveBtn").disabled = false; }
     return;
   }
+  let semRepetir = false;
+  if(!editing && $("repetir").checked && body.tipo === "saida"){
+    const cp = contaParecida(body);
+    if(cp){
+      const r = await perguntar("Essa conta já está cadastrada",
+        `Você já tem <b>${nomeGasto(cp)}</b> (${brl(cp.valor)}, vence ${dm(cp.vencimento)}) em Contas a pagar. Quando marcar como paga, ela já lança o gasto. Se criar também como fixo, ele vai contar duas vezes por mês.`,
+        [{k:"sem", t:"Lançar só este, sem repetir", primario:true}, {k:"criar", t:"Criar o fixo mesmo assim"}, {k:null, t:"Cancelar"}]);
+      if(!r) return;
+      semRepetir = r === "sem";
+    }
+  }
   $("saveBtn").disabled = true;
   let novoRec = null;
   try{
-    if(!editing && $("repetir").checked){
+    if(!editing && $("repetir").checked && !semRepetir){
       const {data:r, error:er} = await sb.from("recorrentes").insert({tipo:body.tipo, valor:body.valor, descricao:body.descricao||null, categoria:body.categoria,
         necessidade:body.necessidade, dia:+body.data.slice(8,10), inicio:body.data.slice(0,7)}).select().single();
       if(er) throw er;
@@ -374,7 +395,7 @@ $("eOverlay").addEventListener("click", e=>{ if(e.target.id==="eOverlay") $("eOv
 $("categoria").addEventListener("change", ()=>{
   const isNew = $("categoria").value==="__new__";
   $("newCatBox").style.display = isNew ? "" : "none";
-  if(isNew){ $("newCat").value=""; setTimeout(()=>$("newCat").focus(),30); }
+  if(isNew){ $("newCat").value=""; setTimeout(()=>focarSeLivre("newCat"),30); }
 });
 async function formAddCat(){
   const name = await addCategory(formTipo, $("newCat").value);

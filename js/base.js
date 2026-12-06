@@ -53,6 +53,13 @@ function isExtra(cat){ return cat !== "Salário"; }
 function mesAno(d){ const s=d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); return s.charAt(0).toUpperCase()+s.slice(1); }
 function monthKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1); }
 
+// põe o cursor no campo, a menos que a pessoa já esteja digitando em outro campo
+function focarSeLivre(id){
+  const el = $(id); if(!el) return;
+  const a = document.activeElement, box = el.closest(".overlay, .screen");
+  if(a && a !== el && box && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;   // já está digitando neste formulário
+  el.focus();
+}
 function situacaoOrc(byCat){
   const passou = [], perto = [];
   Object.entries(orcs).forEach(([c,lim])=>{ const v = byCat[c]||0, r = v/lim;

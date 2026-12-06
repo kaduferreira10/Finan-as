@@ -162,7 +162,7 @@ function openPlano(pl){
   $("pDelBtn").style.display = pl ? "" : "none";
   $("pConcluirBtn").style.display = pl ? "" : "none";
   $("pOverlay").classList.add("open");
-  if(!pl) setTimeout(()=>$("pTit").focus(),50);
+  if(!pl) setTimeout(()=>focarSeLivre("pTit"),50);
 }
 function closePlano(){ $("pOverlay").classList.remove("open"); pEditing = null; }
 async function savePlano(e){
