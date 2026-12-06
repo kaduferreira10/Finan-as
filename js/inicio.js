@@ -234,7 +234,7 @@ function openConta(c){
   }
   $("cDelBtn").style.display = c ? "" : "none";
   $("cOverlay").classList.add("open");
-  if(!c) setTimeout(()=>$("cDesc").focus(),50);
+  if(!c) setTimeout(()=>focarSeLivre("cDesc"),50);
 }
 function closeConta(){ $("cOverlay").classList.remove("open"); cEditing = null; }
 
@@ -255,6 +255,17 @@ async function saveConta(e){
   e.preventDefault();
   $("cErr").textContent = "";
   const body = readConta(); if(!body) return;
+  const fx = !cEditing ? fixoParecido(body) : null;
+  if(fx){
+    const r = await perguntar("Isso já é um lançamento fixo",
+      `<b>${nomeGasto(fx)}</b> (${brl(fx.valor)}, todo dia ${fx.dia}) já entra sozinho todo mês como lançamento fixo. Se cadastrar também como conta a pagar, o gasto vai contar duas vezes quando você marcar a conta como paga.`,
+      [{k:"pausar", t:"Cadastrar e pausar o fixo", primario:true}, {k:"ambos", t:"Cadastrar mesmo assim"}, {k:null, t:"Cancelar"}]);
+    if(!r) return;
+    if(r === "pausar"){
+      const {error} = await sb.from("recorrentes").update({ativo:false}).eq("id", fx.id);
+      if(!error){ fx.ativo = false; renderFixos(); }
+    }
+  }
   $("cSave").disabled = true;
   try{
     if(cEditing){
@@ -297,7 +308,26 @@ async function pagarConta(){
   $("cErr").textContent = "";
   const body = readConta(); if(!body) return;
   const quando = $("cPagoEm").value || todayISO();
+  const dup = gastoJaLancado({...c, ...body}, quando.slice(0,7));
+  let soMarcar = false;
+  if(dup){
+    const r = await perguntar("Esse gasto já foi lançado?",
+      `Em ${dm(dup.data)} já entrou <b>${nomeGasto(dup)}</b> de <b>${brl(dup.valor)}</b>${dup.recorrenteId ? " (lançamento fixo)" : ""}. Se for o mesmo pagamento, marque só como paga para não contar duas vezes.`
+      + (dup.recorrenteId ? `<br><br>Dica: como essa conta já está em Contas a pagar, você pode excluir o fixo em Menu → Lançamentos fixos.` : ""),
+      [{k:"so", t:"Só marcar como paga", primario:true}, {k:"lancar", t:"É outro gasto, lançar também"}, {k:null, t:"Cancelar"}]);
+    if(!r) return;
+    soMarcar = r === "so";
+  }
   $("cPayBtn").disabled = true;
+  if(soMarcar){
+    try{
+      const {data:u, error} = await sb.from("contas").update({...body, paga:true, paga_em:quando, lancamento_id:null}).eq("id", c.id).select();
+      if(error || !u || !u.length) throw error || new Error("conta");
+      upsertLocal(u); closeConta(); render(); toast("Conta paga (o gasto já estava lançado)");
+    }catch(err){ $("cErr").textContent = "Não foi possível marcar como paga. Tente de novo."; }
+    finally{ $("cPayBtn").disabled = false; }
+    return;
+  }
   try{
     const lanc = {tipo:"saida", valor:body.valor, data:quando, descricao:contaLancDesc({...c, ...body}),
       categoria:body.categoria, necessidade:body.necessidade, obs:"Pago pela aba Contas"};
@@ -385,7 +415,7 @@ function openRenda(){
   $("rPadrao").checked = prevs.padrao==null || (v!=null && prevs.padrao===v);
   $("rErr").textContent = "";
   $("rOverlay").classList.add("open");
-  setTimeout(()=>$("rValor").focus(),50);
+  setTimeout(()=>focarSeLivre("rValor"),50);
 }
 async function saveRenda(e){
   e.preventDefault();

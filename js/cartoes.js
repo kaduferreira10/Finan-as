@@ -58,7 +58,7 @@ function abrirCartao(cd){
   $("crLim").value = cd && cd.limite ? vBR(cd.limite) : ""; $("crErr").textContent = "";
   $("crDel").style.display = cd ? "" : "none"; $("crConfirm").classList.remove("open");
   $("ftOverlay").classList.remove("open");
-  $("crOverlay").classList.add("open"); if(!cd) setTimeout(()=>$("crNome").focus(), 50);
+  $("crOverlay").classList.add("open"); if(!cd) setTimeout(()=>focarSeLivre("crNome"),50);
 }
 function fecharCartao(){ $("crOverlay").classList.remove("open"); crEditing = null; }
 async function salvarCartao(e){

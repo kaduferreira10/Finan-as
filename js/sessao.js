@@ -15,11 +15,11 @@ async function loadAll(){
     all.push(...data); if(data.length<page) break;
   }
   items = all.map(norm); loaded = true; showNotice(""); render();
-  loadRecs();
+  const contasProntas = loadContas();
+  loadRecs(contasProntas);   // os fixos esperam as contas (para não lançar de novo o que já foi pago por lá)
   loadCartoes();
   loadCats();
   loadOrcs();
-  loadContas();
   loadPlanos();
   loadNotifPrefs();
   executarAtalho();
@@ -90,7 +90,7 @@ function abrirNome(editar){
   $("nomeTitle").textContent = editar ? "Alterar meu nome" : "Como podemos te chamar?";
   $("nomeText").textContent = editar ? "Esse é o nome que aparece na saudação do topo." : "Informe seu nome para personalizarmos o sistema para você.";
   $("nCancel").style.display = editar ? "" : "none";
-  showScreen("nome"); setTimeout(()=>$("nNome").focus(),50);
+  showScreen("nome"); setTimeout(()=>focarSeLivre("nNome"),50);
 }
 async function onSession(session){
   me = session ? session.user : null;
@@ -233,7 +233,7 @@ if(LINK_ASSINATURA){ $("gateBuy").href = LINK_ASSINATURA; $("trialBuy").href = L
 else { $("gateBuy").style.display = "none"; $("trialBuy").style.display = "none"; }
 document.querySelectorAll(".diasTeste").forEach(el=>el.textContent = DIAS_TESTE);
 if(TESTE_GRATIS) $("toSignup").style.display = "";
-$("toSignupBtn").onclick = ()=>{ $("sErr").textContent = ""; $("sMsg").textContent = ""; $("sEmail").value = $("lEmail").value.trim(); showScreen("signup"); setTimeout(()=>$("sNome").focus(),50); };
+$("toSignupBtn").onclick = ()=>{ $("sErr").textContent = ""; $("sMsg").textContent = ""; $("sEmail").value = $("lEmail").value.trim(); showScreen("signup"); setTimeout(()=>focarSeLivre("sNome"),50); };
 $("toLogin").onclick = ()=>{ $("lEmail").value = $("sEmail").value.trim() || $("lEmail").value; showScreen("login"); };
 $("signupForm").addEventListener("submit", async e=>{
   e.preventDefault();

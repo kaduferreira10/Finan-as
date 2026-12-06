@@ -549,3 +549,9 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .orcini{position:relative}
 .orcx{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px;cursor:pointer}
 .orcini:has(.orcx){padding-right:36px}
+/* pergunta (ex.: gasto em dobro) */
+.overlay.ask{z-index:60}
+.asktexto{font-size:14px;line-height:1.5;color:var(--muted);margin:6px 0 14px}
+.asktexto b{color:var(--ink)}
+.askbotoes{display:grid;gap:8px}
+.askbotoes .btn{width:100%}
