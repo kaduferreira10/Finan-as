@@ -230,7 +230,7 @@ function openConta(c){
     $("cPayOpen").style.display = c.paga ? "none" : "";
     $("cPayDone").style.display = c.paga ? "" : "none";
     $("cPagoEm").value = t;
-    $("cPaidTxt").textContent = c.paga ? `Paga em ${dm(c.pagaEm)} e lançada nas saídas.` : "";
+    $("cPaidTxt").textContent = !c.paga ? "" : c.lancamentoId ? `Paga em ${dm(c.pagaEm)} e lançada nas saídas.` : `Paga em ${dm(c.pagaEm)} (o gasto já estava lançado).`;
   }
   $("cDelBtn").style.display = c ? "" : "none";
   $("cOverlay").classList.add("open");
@@ -273,6 +273,13 @@ async function saveConta(e){
       const {data, error} = await sb.from("contas").update(body).eq("id", old.id).select();
       if(error) throw error;
       upsertLocal(data);
+      // conta já paga: a saída lançada no pagamento acompanha a mudança
+      const ligado = old.paga && old.lancamentoId ? items.find(i=>i.id===old.lancamentoId) : null;
+      if(ligado){
+        const novo = {valor:body.valor, categoria:body.categoria, necessidade:body.necessidade, descricao:contaLancDesc({...old, ...body})};
+        const r2 = await sb.from("lancamentos").update(novo).eq("id", ligado.id).select().single();
+        if(!r2.error && r2.data){ const row = norm(r2.data); items = items.map(i=>i.id===row.id ? row : i); }
+      }
       if(old.grupo && $("cAll").checked){
         const {descricao, para, valor, categoria, necessidade} = body;
         const r = await sb.from("contas").update({descricao, para, valor, categoria, necessidade})
@@ -308,6 +315,7 @@ async function pagarConta(){
   $("cErr").textContent = "";
   const body = readConta(); if(!body) return;
   const quando = $("cPagoEm").value || todayISO();
+  if($("cPayBtn").disabled) return;
   const dup = gastoJaLancado({...c, ...body}, quando.slice(0,7));
   let soMarcar = false;
   if(dup){
